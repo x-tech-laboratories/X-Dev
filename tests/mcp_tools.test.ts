@@ -7,8 +7,8 @@ import { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it } from "vitest";
 import type { FastifyInstance } from "fastify";
 
-import { create_local_mcp, type LocalMcp } from "@x-tech-laboratories/x-libs/electron/mcp";
-import { hash_password } from "@x-tech-laboratories/x-libs/server/passwords";
+import { create_local_mcp, type LocalMcp } from "@x-tech-laboratories/x-app/electron/mcp";
+import { hash_password } from "@x-tech-laboratories/x-app/server/passwords";
 
 import { build_app } from "../src/server/app.ts";
 import { create_mcp_call, mcp_api } from "../src/server/mcp_calls.ts";

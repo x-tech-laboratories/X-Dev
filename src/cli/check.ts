@@ -1,17 +1,17 @@
 #!/usr/bin/env node
-// x-dev-check: runs the X-Libs change checks and X-Dev's own gates on a checkout's changes since a base, so a
+// x-dev-check: runs the X-App change checks and X-Dev's own gates on a checkout's changes since a base, so a
 // repository's CI holds every change to the same checks a stage's run meets, whether X-Dev made it or not.
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { run_check_command, type CheckCommandContext } from "@x-tech-laboratories/x-libs/change_checks_cli";
+import { run_check_command, type CheckCommandContext } from "@x-tech-laboratories/x-app/change_checks_cli";
 
 import { gate_registry } from "../server/gates.ts";
 
 // ── Options ──────────────────────────────────────────────────────────────────
 
 // The gates that need nothing but the change itself, run when none are named.
-export const default_gates = ["commits", "secrets", "leftovers", "comments", "coverage", "x-libs", "dependencies", "size"];
+export const default_gates = ["commits", "secrets", "leftovers", "comments", "coverage", "x-app", "dependencies", "size"];
 
 // ── Run ──────────────────────────────────────────────────────────────────────
 

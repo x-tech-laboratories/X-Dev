@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
-import "@x-tech-laboratories/x-libs/web/react/test_stubs";
+import "@x-tech-laboratories/x-app/web/react/test_stubs";
 import { DatabaseSync } from "node:sqlite";
 
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { Client } from "@x-tech-laboratories/x-libs/electron/bridge";
+import type { Client } from "@x-tech-laboratories/x-app/electron/bridge";
 
 import { empty_mirror, set_item_github } from "../src/shared/items/github.ts";
 import type { RunnerMethods } from "../src/shared/runs/runner.ts";

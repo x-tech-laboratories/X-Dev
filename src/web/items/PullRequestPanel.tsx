@@ -4,10 +4,10 @@
 // ── Imports ──────────────────────────────────────────────────────────────────
 
 import type { ReactNode } from "react";
-import { StateBadge, type Tone } from "@x-tech-laboratories/x-libs/web/react/badges";
-import { Facts, Section } from "@x-tech-laboratories/x-libs/web/react/layout";
-import { toast } from "@x-tech-laboratories/x-libs/web/react/toasts";
-import { Age } from "@x-tech-laboratories/x-libs/web/react/time";
+import { StateBadge, type Tone } from "@x-tech-laboratories/x-app/web/react/badges";
+import { Facts, Section } from "@x-tech-laboratories/x-app/web/react/layout";
+import { toast } from "@x-tech-laboratories/x-app/web/react/toasts";
+import { Age } from "@x-tech-laboratories/x-app/web/react/time";
 
 import type { CheckBucket, PullRequest, PullRequestState } from "../../shared/items/github.ts";
 import type { Item } from "../../shared/items/model.ts";

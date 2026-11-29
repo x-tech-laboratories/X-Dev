@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { LOCAL_CONNECTION_ID } from "@x-tech-laboratories/x-libs/connection_protocol";
+import { LOCAL_CONNECTION_ID } from "@x-tech-laboratories/x-app/connection_protocol";
 
 import { connections_api_name, dev_api_name, device_api_name, events_api_name, listening_api_name } from "../src/shared/page_api.ts";
 import { desktop_api, is_desktop } from "../src/web/hosts/desktop.ts";

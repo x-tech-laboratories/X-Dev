@@ -7,8 +7,8 @@ import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import type { SavedConnections } from "@x-tech-laboratories/x-libs/connections";
-import type { ConnectionStorage } from "@x-tech-laboratories/x-libs/connection_protocol";
+import type { SavedConnections } from "@x-tech-laboratories/x-app/connections";
+import type { ConnectionStorage } from "@x-tech-laboratories/x-app/connection_protocol";
 
 // ============================================================================
 // Ports and folders

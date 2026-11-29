@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { Client } from "@x-tech-laboratories/x-libs/electron/bridge";
+import type { Client } from "@x-tech-laboratories/x-app/electron/bridge";
 
 import type { DevMethods } from "../src/shared/store.ts";
 import { calls, data_watch, set_page_api } from "../src/web/api.ts";

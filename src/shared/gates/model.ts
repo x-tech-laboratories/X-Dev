@@ -3,13 +3,13 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { code_file, passed, skipped, type ChangedFile, type GateResult } from "@x-tech-laboratories/x-libs/change_checks";
+import { code_file, passed, skipped, type ChangedFile, type GateResult } from "@x-tech-laboratories/x-app/change_checks";
 
 import type { PullRequest } from "../items/github.ts";
 
 // ── Shared checks ────────────────────────────────────────────────────────────
 
-// The checks every X-app's CI runs come from X-Libs; the rest of this file is X-Dev's own.
+// The checks every X-app's CI runs come from X-App; the rest of this file is X-Dev's own.
 export {
   check_commits,
   check_comments,
@@ -17,7 +17,7 @@ export {
   check_dependencies,
   check_leftovers,
   check_secrets,
-  check_x_libs,
+  check_x_app,
   code_file,
   code_only,
   passed,
@@ -27,7 +27,7 @@ export {
   type Commit,
   type GateOutcome,
   type GateResult,
-} from "@x-tech-laboratories/x-libs/change_checks";
+} from "@x-tech-laboratories/x-app/change_checks";
 
 // ── Shapes ───────────────────────────────────────────────────────────────────
 

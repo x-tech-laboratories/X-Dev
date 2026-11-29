@@ -3,13 +3,13 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { StateBadge } from "@x-tech-laboratories/x-libs/web/react/badges";
-import { Dialog } from "@x-tech-laboratories/x-libs/web/react/dialog";
-import { format_count } from "@x-tech-laboratories/x-libs/web/format";
-import { Facts } from "@x-tech-laboratories/x-libs/web/react/layout";
-import { Markdown } from "@x-tech-laboratories/x-libs/web/react/markdown";
-import { Loaded } from "@x-tech-laboratories/x-libs/web/react/states";
-import { Age } from "@x-tech-laboratories/x-libs/web/react/time";
+import { StateBadge } from "@x-tech-laboratories/x-app/web/react/badges";
+import { Dialog } from "@x-tech-laboratories/x-app/web/react/dialog";
+import { format_count } from "@x-tech-laboratories/x-app/web/format";
+import { Facts } from "@x-tech-laboratories/x-app/web/react/layout";
+import { Markdown } from "@x-tech-laboratories/x-app/web/react/markdown";
+import { Loaded } from "@x-tech-laboratories/x-app/web/react/states";
+import { Age } from "@x-tech-laboratories/x-app/web/react/time";
 
 import { gate_marks } from "../../shared/runs/model.ts";
 import { use_data } from "../api.ts";

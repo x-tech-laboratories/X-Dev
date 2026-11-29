@@ -1,11 +1,11 @@
-// The board view of the items page: X-Libs' Board with a column for each stage, each open item a card in the column of
+// The board view of the items page: X-App's Board with a column for each stage, each open item a card in the column of
 // the stage it is at, finished items in a Done column when shown, and a lane per repository when asked.
 // Dragging a card back to an earlier column sends the item back there; stages move on only by a run's report.
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { Board, type BoardColumn, type BoardLane } from "@x-tech-laboratories/x-libs/web/react/board";
-import { Empty, use_resource } from "@x-tech-laboratories/x-libs/web/react/states";
+import { Board, type BoardColumn, type BoardLane } from "@x-tech-laboratories/x-app/web/react/board";
+import { Empty, use_resource } from "@x-tech-laboratories/x-app/web/react/states";
 
 import type { Item } from "../../shared/items/model.ts";
 import type { StageRun } from "../../shared/runs/model.ts";

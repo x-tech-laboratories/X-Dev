@@ -6,9 +6,9 @@ import { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { FastifyInstance, InjectOptions } from "fastify";
 
-import { hash_password } from "@x-tech-laboratories/x-libs/server/passwords";
-import { file_sync_storage } from "@x-tech-laboratories/x-libs/sync_file_storage";
-import { decode_pairing_offer } from "@x-tech-laboratories/x-libs/sync_seal";
+import { hash_password } from "@x-tech-laboratories/x-app/server/passwords";
+import { file_sync_storage } from "@x-tech-laboratories/x-app/sync_file_storage";
+import { decode_pairing_offer } from "@x-tech-laboratories/x-app/sync_seal";
 
 import { build_app } from "../src/server/app.ts";
 import { create_stage_files } from "../src/server/stage_files.ts";

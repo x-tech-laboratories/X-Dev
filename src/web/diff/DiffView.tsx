@@ -5,8 +5,8 @@
 // ── Imports ──────────────────────────────────────────────────────────────────
 
 import { Fragment, useState } from "react";
-import type { Tone } from "@x-tech-laboratories/x-libs/web/react/badges";
-import { cx } from "@x-tech-laboratories/x-libs/web/dom";
+import type { Tone } from "@x-tech-laboratories/x-app/web/react/badges";
+import { cx } from "@x-tech-laboratories/x-app/web/dom";
 
 import type { DiffFile, DiffFileStatus } from "../../shared/diff/parse.ts";
 import { fold_rows, split_rows, unified_rows, type Cell, type Fold, type WordPart } from "../../shared/diff/rows.ts";

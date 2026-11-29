@@ -1,14 +1,14 @@
-// Runs a stage's gates in a worktree: reads what changed since a base commit from git through X-Libs, runs the
+// Runs a stage's gates in a worktree: reads what changed since a base commit from git through X-App, runs the
 // repository's own tests, type check and lint where a gate needs them, and hands the rest to the change checks.
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
 import { matchesGlob } from "node:path";
 
-import { run_program } from "@x-tech-laboratories/x-libs/agent/programs";
-import { create_check_registry, type Change, type CheckRegistry } from "@x-tech-laboratories/x-libs/change_checks";
-import { options_from_manifest } from "@x-tech-laboratories/x-libs/change_checks_cli";
-import { read_change } from "@x-tech-laboratories/x-libs/change_checks_git";
+import { run_program } from "@x-tech-laboratories/x-app/agent/programs";
+import { create_check_registry, type Change, type CheckRegistry } from "@x-tech-laboratories/x-app/change_checks";
+import { options_from_manifest } from "@x-tech-laboratories/x-app/change_checks_cli";
+import { read_change } from "@x-tech-laboratories/x-app/change_checks_git";
 
 import { check_ci, check_scope, check_size, check_status, check_tests_kept, passed, skipped, type GateResult } from "../shared/gates/model.ts";
 import { find_pull_request, read_checks } from "./github.ts";
@@ -138,7 +138,7 @@ const x_dev_gates: Record<string, XDevGate> = {
 
 // ── Running ──────────────────────────────────────────────────────────────────
 
-// The X-Libs change checks with X-Dev's own gates added, each bound to the run's context.
+// The X-App change checks with X-Dev's own gates added, each bound to the run's context.
 export function gate_registry(context: GateContext): CheckRegistry {
   const registry = create_check_registry();
   for (const [name, gate] of Object.entries(x_dev_gates)) registry.add(name, (change) => gate(change, context));

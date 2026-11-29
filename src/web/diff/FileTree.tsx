@@ -1,13 +1,13 @@
-// Files as a folder tree on X-Libs' Tree: folders first and folding, each changed file with a letter for how it changed
+// Files as a folder tree on X-App's Tree: folders first and folding, each changed file with a letter for how it changed
 // and its added and removed lines, walked with the arrow keys and picked with Enter or a click, narrowed by a filter box
 // that keeps the folders of the files it matches.
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
 import { useState, type ReactNode } from "react";
-import { Badge } from "@x-tech-laboratories/x-libs/web/react/badges";
-import { SearchBox } from "@x-tech-laboratories/x-libs/web/react/controls";
-import { Tree, type TreeItem } from "@x-tech-laboratories/x-libs/web/react/tree";
+import { Badge } from "@x-tech-laboratories/x-app/web/react/badges";
+import { SearchBox } from "@x-tech-laboratories/x-app/web/react/controls";
+import { Tree, type TreeItem } from "@x-tech-laboratories/x-app/web/react/tree";
 
 import type { DiffFileStatus } from "../../shared/diff/parse.ts";
 import { Counts, status_words } from "./DiffView.tsx";

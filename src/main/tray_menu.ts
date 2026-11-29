@@ -1,22 +1,12 @@
-// What the tray shows, worked out apart from Electron: how many items are open, and the window and quit commands.
+// What the tray shows above the base app's Show and Quit rows, worked out apart from Electron: how many items are open,
+// which opens the items page.
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { app_rows, tray_groups, type TrayRow, type TrayView } from "@x-tech-laboratories/x-libs/electron/tray";
+import type { AppTrayRows } from "@x-tech-laboratories/x-app/app/desktop";
+import type { TrayRow } from "@x-tech-laboratories/x-app/electron/tray";
 
-// ── Shapes ───────────────────────────────────────────────────────────────────
-
-export interface TrayState {
-  open_items: number;
-}
-
-// What the tray's rows do.
-export interface TrayActions {
-  open_route: (route: string) => void;
-  show: () => void;
-  quit: () => void;
-  quit_completely: () => void;
-}
+import type { Item } from "../shared/items/model.ts";
 
 // ── Menu ─────────────────────────────────────────────────────────────────────
 
@@ -24,11 +14,10 @@ export function items_label(count: number): string {
   return count === 1 ? "1 open item" : `${count} open items`;
 }
 
-// The open items, which opens the board, then showing the window, quitting the window and tray, and quitting the daemon too.
-export function tray_view(state: TrayState, actions: TrayActions): TrayView {
-  const item_rows: TrayRow[] = [{ kind: "item", label: items_label(state.open_items), run: () => actions.open_route("#/items") }];
-  return {
-    tooltip: `X-Dev\n${items_label(state.open_items)}`,
-    rows: tray_groups(item_rows, app_rows({ app_name: "X-Dev", show: actions.show, quit: actions.quit, quit_completely: actions.quit_completely })),
-  };
+// The open items, which opens the items page, and the tooltip saying how many.
+export function tray_view(open_items: number, open: (route: string) => void): { tooltip: string; rows: TrayRow[] } {
+  return { tooltip: `X-Dev\n${items_label(open_items)}`, rows: [{ kind: "item", label: items_label(open_items), run: () => open("#/items") }] };
 }
+
+// The tray's own rows, read from the daemon the window works on.
+export const tray_rows: AppTrayRows = async ({ call, open }) => tray_view(((await call("list_items", [false])) as Item[]).length, open);

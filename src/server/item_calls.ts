@@ -2,7 +2,7 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import type { SqlDatabase } from "@x-tech-laboratories/x-libs/sql";
+import type { SqlDatabase } from "@x-tech-laboratories/x-app/sql";
 
 import type { AddedItem, RunnerMethods } from "../shared/runs/runner.ts";
 import { bind_methods } from "../shared/store.ts";

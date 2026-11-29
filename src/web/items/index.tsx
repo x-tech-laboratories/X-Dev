@@ -4,16 +4,16 @@
 // ── Imports ──────────────────────────────────────────────────────────────────
 
 import { useState } from "react";
-import { SearchBox, Segmented, Select, Switch } from "@x-tech-laboratories/x-libs/web/react/controls";
-import { Dialog } from "@x-tech-laboratories/x-libs/web/react/dialog";
-import { FormRow, PageHeading, Section, Tabs, Toolbar } from "@x-tech-laboratories/x-libs/web/react/layout";
-import { is_boolean, one_of } from "@x-tech-laboratories/x-libs/web/prefs";
-import { use_pref } from "@x-tech-laboratories/x-libs/web/react/prefs";
-import { Empty, Loaded, use_resource } from "@x-tech-laboratories/x-libs/web/react/states";
-import { ComboField } from "@x-tech-laboratories/x-libs/web/react/suggestions";
-import { DataTable, type RowGroup, type TableColumn } from "@x-tech-laboratories/x-libs/web/react/table";
-import { format_count } from "@x-tech-laboratories/x-libs/web/format";
-import { toast } from "@x-tech-laboratories/x-libs/web/react/toasts";
+import { SearchBox, Segmented, Select, Switch } from "@x-tech-laboratories/x-app/web/react/controls";
+import { Dialog } from "@x-tech-laboratories/x-app/web/react/dialog";
+import { FormRow, PageHeading, Section, Tabs, Toolbar } from "@x-tech-laboratories/x-app/web/react/layout";
+import { is_boolean, one_of } from "@x-tech-laboratories/x-app/web/prefs";
+import { use_pref } from "@x-tech-laboratories/x-app/web/react/prefs";
+import { Empty, Loaded, use_resource } from "@x-tech-laboratories/x-app/web/react/states";
+import { ComboField } from "@x-tech-laboratories/x-app/web/react/suggestions";
+import { DataTable, type RowGroup, type TableColumn } from "@x-tech-laboratories/x-app/web/react/table";
+import { format_count } from "@x-tech-laboratories/x-app/web/format";
+import { toast } from "@x-tech-laboratories/x-app/web/react/toasts";
 
 import { is_repository, issue_link, item_kinds, proposed, type Item, type ItemInput, type ItemKind } from "../../shared/items/model.ts";
 import type { AddedItem, ItemDraft } from "../../shared/runs/runner.ts";

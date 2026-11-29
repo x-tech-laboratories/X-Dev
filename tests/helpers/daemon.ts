@@ -4,7 +4,7 @@
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
-import { EventStream } from "@x-tech-laboratories/x-libs/server/events";
+import { EventStream } from "@x-tech-laboratories/x-app/server/events";
 
 import { create_remote_access } from "../../src/daemon/remote_access.ts";
 import { build_app } from "../../src/server/app.ts";

@@ -10,7 +10,7 @@ import { join } from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { call_daemon, follow_daemon_events } from "@x-tech-laboratories/x-libs/local_daemon";
+import { call_daemon, follow_daemon_events } from "@x-tech-laboratories/x-app/local_daemon";
 
 import { fake_claude, fake_gh, repository } from "./helpers/daemon.ts";
 import { free_port, make_checkout, temp_folder } from "./helpers/loopback.ts";

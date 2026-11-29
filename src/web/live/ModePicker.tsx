@@ -2,7 +2,7 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { Select } from "@x-tech-laboratories/x-libs/web/react/controls";
+import { Select } from "@x-tech-laboratories/x-app/web/react/controls";
 
 import { page } from "../api.ts";
 

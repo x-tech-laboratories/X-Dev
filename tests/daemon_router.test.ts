@@ -6,12 +6,12 @@ import { DatabaseSync } from "node:sqlite";
 import fastify, { type FastifyInstance } from "fastify";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { create_connections } from "@x-tech-laboratories/x-libs/connections";
-import { create_daemon_link } from "@x-tech-laboratories/x-libs/daemon_link";
-import { call_daemon } from "@x-tech-laboratories/x-libs/local_daemon";
-import { register_call_table } from "@x-tech-laboratories/x-libs/server/call_table";
-import { EventStream } from "@x-tech-laboratories/x-libs/server/events";
-import { hash_password } from "@x-tech-laboratories/x-libs/server/passwords";
+import { create_connections } from "@x-tech-laboratories/x-app/connections";
+import { create_daemon_link } from "@x-tech-laboratories/x-app/daemon_link";
+import { call_daemon } from "@x-tech-laboratories/x-app/local_daemon";
+import { register_call_table } from "@x-tech-laboratories/x-app/server/call_table";
+import { EventStream } from "@x-tech-laboratories/x-app/server/events";
+import { hash_password } from "@x-tech-laboratories/x-app/server/passwords";
 
 import { create_daemon_router, type DaemonRouter } from "../src/main/daemon_router.ts";
 import { build_app } from "../src/server/app.ts";

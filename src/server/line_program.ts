@@ -1,13 +1,13 @@
 // A program that talks in lines both ways while it runs: each line it prints is handed on as it arrives, lines can be
 // written to its standard input at any time until the input is closed, and an abort signal stops it and, in its own
-// process group, all it started. It is X-Libs' run_program with an open input, never through a shell.
+// process group, all it started. It is X-App's run_program with an open input, never through a shell.
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
 import { spawn } from "node:child_process";
 import { constants } from "node:os";
 
-import { BoundedBuffer, kill_grace_in_milliseconds, not_installed_exit_code, signal_group, stderr_limit_in_bytes } from "@x-tech-laboratories/x-libs/agent/programs";
+import { BoundedBuffer, kill_grace_in_milliseconds, not_installed_exit_code, signal_group, stderr_limit_in_bytes } from "@x-tech-laboratories/x-app/agent/programs";
 
 // ── Shapes ───────────────────────────────────────────────────────────────────
 

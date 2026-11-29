@@ -7,9 +7,9 @@ import { join } from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { create_certificate_trust } from "@x-tech-laboratories/x-libs/certificates";
-import { create_connections } from "@x-tech-laboratories/x-libs/connections";
-import { create_daemon_link } from "@x-tech-laboratories/x-libs/daemon_link";
+import { create_certificate_trust } from "@x-tech-laboratories/x-app/certificates";
+import { create_connections } from "@x-tech-laboratories/x-app/connections";
+import { create_daemon_link } from "@x-tech-laboratories/x-app/daemon_link";
 
 import type { Run } from "../src/shared/runs/model.ts";
 import { admin, repository, start_test_daemon, type TestDaemon } from "./helpers/daemon.ts";

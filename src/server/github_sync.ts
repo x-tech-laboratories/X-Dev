@@ -4,9 +4,9 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { and, asc, eq, isNotNull, isNull, ne } from "@x-tech-laboratories/x-libs/drizzle";
-import { CyclePoller, type Watched } from "@x-tech-laboratories/x-libs/server/poller";
-import type { SqlDatabase } from "@x-tech-laboratories/x-libs/sql";
+import { and, asc, eq, isNotNull, isNull, ne } from "@x-tech-laboratories/x-app/drizzle";
+import { CyclePoller, type Watched } from "@x-tech-laboratories/x-app/server/poller";
+import type { SqlDatabase } from "@x-tech-laboratories/x-app/sql";
 
 import { drizzle_of } from "../shared/feature.ts";
 import { check_ci, check_secrets, gates_cleared, type GateResult } from "../shared/gates/model.ts";

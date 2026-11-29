@@ -8,7 +8,7 @@ import { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { FastifyInstance } from "fastify";
 
-import { hash_password } from "@x-tech-laboratories/x-libs/server/passwords";
+import { hash_password } from "@x-tech-laboratories/x-app/server/passwords";
 
 import { build_app } from "../src/server/app.ts";
 import { create_github_sync } from "../src/server/github_sync.ts";

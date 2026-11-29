@@ -4,15 +4,15 @@
 // ── Imports ──────────────────────────────────────────────────────────────────
 
 import { useEffect, useState } from "react";
-import { StateBadge, type Tone } from "@x-tech-laboratories/x-libs/web/react/badges";
-import { Select } from "@x-tech-laboratories/x-libs/web/react/controls";
-import { confirm_dialog, Dialog } from "@x-tech-laboratories/x-libs/web/react/dialog";
-import { Facts, FormGroup, FormRow, PageHeading, Section, Toolbar } from "@x-tech-laboratories/x-libs/web/react/layout";
-import { Markdown } from "@x-tech-laboratories/x-libs/web/react/markdown";
-import { Loaded, use_resource } from "@x-tech-laboratories/x-libs/web/react/states";
-import { ComboField } from "@x-tech-laboratories/x-libs/web/react/suggestions";
-import { Age } from "@x-tech-laboratories/x-libs/web/react/time";
-import { format_count } from "@x-tech-laboratories/x-libs/web/format";
+import { StateBadge, type Tone } from "@x-tech-laboratories/x-app/web/react/badges";
+import { Select } from "@x-tech-laboratories/x-app/web/react/controls";
+import { confirm_dialog, Dialog } from "@x-tech-laboratories/x-app/web/react/dialog";
+import { Facts, FormGroup, FormRow, PageHeading, Section, Toolbar } from "@x-tech-laboratories/x-app/web/react/layout";
+import { Markdown } from "@x-tech-laboratories/x-app/web/react/markdown";
+import { Loaded, use_resource } from "@x-tech-laboratories/x-app/web/react/states";
+import { ComboField } from "@x-tech-laboratories/x-app/web/react/suggestions";
+import { Age } from "@x-tech-laboratories/x-app/web/react/time";
+import { format_count } from "@x-tech-laboratories/x-app/web/format";
 
 import type { GateOutcome } from "../../shared/gates/model.ts";
 import { issue_link, status_sections, type Item, type StatusSheet } from "../../shared/items/model.ts";

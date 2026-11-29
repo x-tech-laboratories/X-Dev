@@ -7,8 +7,8 @@
 import { randomBytes } from "node:crypto";
 
 import fastify, { type FastifyInstance } from "fastify";
-import { positional_args, type MethodSpec } from "@x-tech-laboratories/x-libs/api_spec";
-import type { SqlDatabase } from "@x-tech-laboratories/x-libs/sql";
+import { positional_args, type MethodSpec } from "@x-tech-laboratories/x-app/api_spec";
+import type { SqlDatabase } from "@x-tech-laboratories/x-app/sql";
 
 import { item_kinds, merge_status, read_status } from "../shared/items/model.ts";
 import { check_questions } from "../shared/runs/model.ts";

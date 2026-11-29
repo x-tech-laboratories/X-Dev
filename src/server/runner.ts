@@ -7,8 +7,8 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 
-import { run_program } from "@x-tech-laboratories/x-libs/agent/programs";
-import type { SqlDatabase } from "@x-tech-laboratories/x-libs/sql";
+import { run_program } from "@x-tech-laboratories/x-app/agent/programs";
+import type { SqlDatabase } from "@x-tech-laboratories/x-app/sql";
 
 import { check_item, is_repository, issue_link, item_kinds, repository_of_remote, read_status, type Item, type ItemInput, type ItemKind } from "../shared/items/model.ts";
 import { answers_input, branch_name_of, build_run_input, needs_input, parse_report, type Run, type StreamResult } from "../shared/runs/model.ts";

@@ -2,8 +2,8 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { Dialog } from "@x-tech-laboratories/x-libs/web/react/dialog";
-import { Loaded } from "@x-tech-laboratories/x-libs/web/react/states";
+import { Dialog } from "@x-tech-laboratories/x-app/web/react/dialog";
+import { Loaded } from "@x-tech-laboratories/x-app/web/react/states";
 
 import { use_data } from "../api.ts";
 import { LiveRun } from "./LiveRun.tsx";

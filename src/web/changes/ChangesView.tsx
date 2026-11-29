@@ -6,10 +6,10 @@
 // ── Imports ──────────────────────────────────────────────────────────────────
 
 import { useEffect, useState } from "react";
-import { Segmented } from "@x-tech-laboratories/x-libs/web/react/controls";
-import { confirm_dialog } from "@x-tech-laboratories/x-libs/web/react/dialog";
-import { Loaded, use_resource } from "@x-tech-laboratories/x-libs/web/react/states";
-import { Badge } from "@x-tech-laboratories/x-libs/web/react/badges";
+import { Segmented } from "@x-tech-laboratories/x-app/web/react/controls";
+import { confirm_dialog } from "@x-tech-laboratories/x-app/web/react/dialog";
+import { Loaded, use_resource } from "@x-tech-laboratories/x-app/web/react/states";
+import { Badge } from "@x-tech-laboratories/x-app/web/react/badges";
 
 import type { Run } from "../../shared/runs/model.ts";
 import type { ChangedFile, ChangeScope } from "../../shared/runs/runner.ts";

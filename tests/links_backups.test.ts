@@ -1,4 +1,4 @@
-import { default_backup_schedule } from "@x-tech-laboratories/x-libs/backups";
+import { default_backup_schedule } from "@x-tech-laboratories/x-app/backups";
 import { describe, expect, it } from "vitest";
 
 import { read_schedule } from "../src/shared/backups.ts";

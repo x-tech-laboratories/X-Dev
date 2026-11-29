@@ -3,7 +3,7 @@ import { DatabaseSync } from "node:sqlite";
 import fastify from "fastify";
 import { describe, expect, it, vi } from "vitest";
 
-import { EventStream } from "@x-tech-laboratories/x-libs/server/events";
+import { EventStream } from "@x-tech-laboratories/x-app/server/events";
 
 import { register_dev_calls } from "../src/server/calls.ts";
 import { open_store } from "../src/shared/store.ts";

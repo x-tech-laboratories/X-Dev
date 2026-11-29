@@ -7,8 +7,8 @@
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 
-import { run_program } from "@x-tech-laboratories/x-libs/agent/programs";
-import type { SqlDatabase } from "@x-tech-laboratories/x-libs/sql";
+import { run_program } from "@x-tech-laboratories/x-app/agent/programs";
+import type { SqlDatabase } from "@x-tech-laboratories/x-app/sql";
 
 import { parse_unified_diff, type DiffFileStatus } from "../shared/diff/parse.ts";
 import type { Item } from "../shared/items/model.ts";

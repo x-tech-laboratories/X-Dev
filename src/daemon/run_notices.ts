@@ -1,37 +1,27 @@
-// The daemon's notifications about runs and pull requests: after each change it compares them with how they looked
-// before and shows, through X-Libs' desktop notifier, the kinds this computer has switched on.
+// X-Dev's notices about runs and pull requests: after each change it compares them with how they looked before and
+// hands what is new to the base app's notify, which shows each kind where its switch is on, here and on every window
+// and phone working on this host from elsewhere.
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import type { Notifier } from "@x-tech-laboratories/x-libs/agent/desktop_notify";
-import type { SqlDatabase } from "@x-tech-laboratories/x-libs/sql";
+import type { AppNotice } from "@x-tech-laboratories/x-app/app/protocol";
+import type { SqlDatabase } from "@x-tech-laboratories/x-app/sql";
 
-import type { DesktopSettings } from "../shared/desktop.ts";
 import { read_pull_request } from "../shared/items/github.ts";
 import { runs_feature } from "../shared/runs/store.ts";
-import { checks_notices, run_notices, type NoticeKind, type PullRequestSnapshot, type RunNotice, type RunSnapshot, type SeenRun } from "../shared/runs/notices.ts";
+import { checks_notices, run_notices, type PullRequestSnapshot, type RunSnapshot, type SeenRun } from "../shared/runs/notices.ts";
 
 // ── Watching ─────────────────────────────────────────────────────────────────
 
-const setting_of: Record<NoticeKind, keyof DesktopSettings> = {
-  run_finished: "notify_run_finished",
-  run_failed: "notify_run_failed",
-  run_asked: "notify_run_asked",
-  run_approval: "notify_run_approval",
-  run_proposed: "notify_run_proposed",
-  checks_finished: "notify_checks_finished",
-};
-
 export interface RunNoticeOptions {
   database: () => SqlDatabase;
-  notifier: Pick<Notifier, "show">;
-  settings: () => DesktopSettings;
+  notify: (notice: AppNotice) => void;
   // The stage's name as the page shows it, such as Plan for plan.
   stage_label: (stage: string) => string;
 }
 
-// Watches the runs from now on, the ones already running included; check() after each change shows what is due.
-export function watch_run_notices({ database, notifier, settings, stage_label }: RunNoticeOptions): { check: () => void } {
+// Watches the runs from now on, the ones already running included; check() after each change tells what is due.
+export function watch_run_notices({ database, notify, stage_label }: RunNoticeOptions): { check: () => void } {
   let seen = new Map<string, SeenRun>();
   let checks_running = new Set<string>();
 
@@ -51,9 +41,7 @@ export function watch_run_notices({ database, notifier, settings, stage_label }:
     const checks = checks_notices(checks_running, read_pull_requests());
     seen = runs.seen;
     checks_running = checks.running;
-    const allowed = settings();
-    const show = (notice: RunNotice) => void notifier.show({ title: notice.title, body: notice.body, key: notice.key, url: notice.url, icon: "app" });
-    for (const notice of [...runs.notices, ...checks.notices]) if (allowed[setting_of[notice.kind]]) show(notice);
+    for (const notice of [...runs.notices, ...checks.notices]) notify(notice);
   }
 
   seen = run_notices(seen, read(), stage_label).seen;

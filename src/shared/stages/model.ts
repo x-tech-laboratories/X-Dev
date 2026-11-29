@@ -32,7 +32,7 @@ export const gate_names = [
   "leftovers",
   "comments",
   "size",
-  "x-libs",
+  "x-app",
   "dependencies",
   "ci",
 ];
@@ -127,6 +127,11 @@ function clean_list(values: string[]): string[] {
 }
 
 // The stage's fields checked and trimmed against the ids of the other stages, or an error in plain words.
+// A gate by the name it has now: x-libs became x-app when X-Libs was renamed X-App.
+export function gate_name_now(gate: string): string {
+  return gate === "x-libs" ? "x-app" : gate;
+}
+
 export function check_stage(input: StageInput, other_ids: string[]): StageInput {
   const id = input.id.trim();
   if (!is_stage_id(id)) throw new Error(`"${id}" is not a stage id: use lower-case letters, digits and hyphens, starting with a letter`);
@@ -137,7 +142,7 @@ export function check_stage(input: StageInput, other_ids: string[]): StageInput 
   if (next === id) throw new Error("a stage cannot come after itself");
   if (input.effort && !efforts.includes(input.effort)) throw new Error(`"${input.effort}" is not an effort: use ${efforts.join(", ")}`);
   if (input.mode && !is_run_mode(input.mode)) throw new Error(`"${input.mode}" is not a permission mode: use ${run_modes.join(", ")}`);
-  const gates = clean_list(input.gates);
+  const gates = clean_list(input.gates).map(gate_name_now);
   const unknown_gate = gates.find((gate) => !gate_names.includes(gate));
   if (unknown_gate) throw new Error(`"${unknown_gate}" is not a gate`);
   if (!Number.isInteger(input.max_proposals) || input.max_proposals < 0) throw new Error("the most proposals must be a whole number, 0 for no limit");

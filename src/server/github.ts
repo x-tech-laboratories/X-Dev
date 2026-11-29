@@ -3,7 +3,7 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { run_program } from "@x-tech-laboratories/x-libs/agent/programs";
+import { run_program } from "@x-tech-laboratories/x-app/agent/programs";
 
 import { check_buckets, type CheckBucket, type PullRequestCheck, type PullRequestState } from "../shared/items/github.ts";
 import { title_likeness } from "../shared/items/model.ts";

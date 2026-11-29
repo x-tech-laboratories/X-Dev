@@ -4,11 +4,11 @@
 // ── Imports ──────────────────────────────────────────────────────────────────
 
 import { useEffect, useState } from "react";
-import type { Client } from "@x-tech-laboratories/x-libs/electron/bridge";
-import { confirm_dialog } from "@x-tech-laboratories/x-libs/web/react/dialog";
-import { CommitInput, Select } from "@x-tech-laboratories/x-libs/web/react/controls";
-import { SettingRow } from "@x-tech-laboratories/x-libs/web/react/layout";
-import { Loaded, use_resource } from "@x-tech-laboratories/x-libs/web/react/states";
+import type { Client } from "@x-tech-laboratories/x-app/electron/bridge";
+import { confirm_dialog } from "@x-tech-laboratories/x-app/web/react/dialog";
+import { CommitInput, Select } from "@x-tech-laboratories/x-app/web/react/controls";
+import { SettingRow } from "@x-tech-laboratories/x-app/web/react/layout";
+import { Loaded, use_resource } from "@x-tech-laboratories/x-app/web/react/states";
 
 import { permission_modes, type GitHubSignIn, type PermissionMode, type RunnerMethods } from "../../shared/runs/runner.ts";
 import { model_suggestions } from "../../shared/stages/model.ts";

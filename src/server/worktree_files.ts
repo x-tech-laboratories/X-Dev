@@ -6,7 +6,7 @@
 import { lstatSync, openSync, readSync, closeSync, realpathSync, statSync } from "node:fs";
 import { isAbsolute, join, relative, sep } from "node:path";
 
-import { run_program } from "@x-tech-laboratories/x-libs/agent/programs";
+import { run_program } from "@x-tech-laboratories/x-app/agent/programs";
 
 import type { WorktreeFile, WorktreeFiles } from "../shared/runs/runner.ts";
 

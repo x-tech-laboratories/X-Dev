@@ -5,10 +5,10 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { Badge } from "@x-tech-laboratories/x-libs/web/react/badges";
-import { use_follow_tail } from "@x-tech-laboratories/x-libs/web/react/following";
-import { Markdown } from "@x-tech-laboratories/x-libs/web/react/markdown";
-import { cx } from "@x-tech-laboratories/x-libs/web/dom";
+import { Badge } from "@x-tech-laboratories/x-app/web/react/badges";
+import { use_follow_tail } from "@x-tech-laboratories/x-app/web/react/following";
+import { Markdown } from "@x-tech-laboratories/x-app/web/react/markdown";
+import { cx } from "@x-tech-laboratories/x-app/web/dom";
 
 import { useState } from "react";
 

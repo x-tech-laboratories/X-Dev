@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { LoginNeeded } from "@x-tech-laboratories/x-libs/web/states";
+import { LoginNeeded } from "@x-tech-laboratories/x-app/web/states";
 
 import type { RunnerMethods } from "../src/shared/runs/runner.ts";
 import { call_remote, follow_remote, parse_remote_event, read_abilities, remote_table, type RemoteLink } from "../src/web/hosts/remote.ts";

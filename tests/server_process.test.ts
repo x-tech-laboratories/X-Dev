@@ -10,7 +10,7 @@ import { join } from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { hash_password } from "@x-tech-laboratories/x-libs/server/passwords";
+import { hash_password } from "@x-tech-laboratories/x-app/server/passwords";
 
 import { free_port, temp_folder } from "./helpers/loopback.ts";
 

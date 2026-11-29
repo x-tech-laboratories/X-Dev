@@ -5,12 +5,12 @@
 // ── Imports ──────────────────────────────────────────────────────────────────
 
 import { useEffect, useState } from "react";
-import { format_duration } from "@x-tech-laboratories/x-libs/durations";
-import { format_count } from "@x-tech-laboratories/x-libs/web/format";
-import { Badge, StateBadge } from "@x-tech-laboratories/x-libs/web/react/badges";
-import { FollowingOutput } from "@x-tech-laboratories/x-libs/web/react/following";
-import { Select } from "@x-tech-laboratories/x-libs/web/react/controls";
-import { FormGroup, Tabs, Toolbar } from "@x-tech-laboratories/x-libs/web/react/layout";
+import { format_duration } from "@x-tech-laboratories/x-app/durations";
+import { format_count } from "@x-tech-laboratories/x-app/web/format";
+import { Badge, StateBadge } from "@x-tech-laboratories/x-app/web/react/badges";
+import { FollowingOutput } from "@x-tech-laboratories/x-app/web/react/following";
+import { Select } from "@x-tech-laboratories/x-app/web/react/controls";
+import { FormGroup, Tabs, Toolbar } from "@x-tech-laboratories/x-app/web/react/layout";
 
 import { can_retry } from "../../shared/runs/attempts.ts";
 import type { Run } from "../../shared/runs/model.ts";
