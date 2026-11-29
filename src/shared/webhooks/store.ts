@@ -4,7 +4,7 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import type { SqlDatabase } from "@x-tech-laboratories/x-libs/sql";
+import type { SqlDatabase } from "@x-tech-laboratories/x-app/sql";
 
 import { define_feature } from "../feature.ts";
 import { read_targets, type WebhookDelivery } from "./model.ts";

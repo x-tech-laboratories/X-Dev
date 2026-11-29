@@ -9,10 +9,11 @@
 import { randomUUID } from "node:crypto";
 
 import { append_output, read_stream_line, tokens_of_usage, type Run, type StreamResult } from "../shared/runs/model.ts";
-import { permission_rule, type RunMode } from "../shared/runs/modes.ts";
-import { add_permission, add_user_message, close_open_blocks, fold_stream_message, read_transcript, stored_transcript, waiting_permissions, type PermissionDecision, type UserRole } from "../shared/runs/transcript.ts";
+import { permission_rule } from "@x-tech-laboratories/x-app/agent_transcript";
+import type { RunMode } from "../shared/runs/modes.ts";
+import { add_permission, add_user_message, close_open_blocks, fold_stream_message, read_transcript, stored_transcript, waiting_permissions, stored_decision, type RunPermissionDecision, type UserRole } from "../shared/runs/transcript.ts";
 import type { RunChanges } from "../shared/runs/store.ts";
-import { start_claude_stream, type StreamMessage } from "./claude_stream.ts";
+import { start_claude_stream, type StreamMessage } from "@x-tech-laboratories/x-app/agent/claude_stream";
 
 // ── Shapes ───────────────────────────────────────────────────────────────────
 
@@ -45,7 +46,7 @@ export interface LiveRun {
   // Halts the current step at once; the session stays open for the user's next message.
   interrupt: () => Promise<void>;
   // Answers a tool call the session asked about, with the reason sent back when it is refused.
-  answer_permission: (request_id: string, decision: PermissionDecision, message: string) => void;
+  answer_permission: (request_id: string, decision: RunPermissionDecision, message: string) => void;
   // Switches the session's permission mode from its next tool call on.
   set_mode: (mode: RunMode) => Promise<void>;
   // Whether the session still takes messages.
@@ -198,7 +199,7 @@ export function start_live_run(options: LiveRunOptions): LiveRun {
       if (!entry || !stream.is_open()) throw new Error("that request is no longer waiting");
       const input = inputs.get(request_id) ?? entry.input;
       inputs.delete(request_id);
-      entry.decision = decision;
+      entry.decision = stored_decision(decision);
       if (decision === "denied") {
         entry.message = message.trim();
         stream.respond(request_id, { behavior: "deny", message: message.trim() || "The user refused this; do not try it again another way." });

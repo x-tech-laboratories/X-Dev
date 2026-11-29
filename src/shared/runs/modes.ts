@@ -26,18 +26,3 @@ export function starting_mode(picked: string | undefined, stage_mode: RunMode | 
   if (is_run_mode(picked)) return picked;
   return stage_mode || setting;
 }
-
-// ── Allowing for the run ─────────────────────────────────────────────────────
-
-// What "Allow for this run" covers: the tool, and for a command the program it starts.
-export function permission_rule(tool: string, input: Record<string, unknown>): string {
-  if (tool !== "Bash" || typeof input.command !== "string") return tool;
-  const program = input.command.trim().split(/\s+/)[0] ?? "";
-  return program ? `Bash(${program})` : tool;
-}
-
-// The rule in words for the button that sets it.
-export function rule_words(rule: string): string {
-  const program = /^Bash\((.+)\)$/.exec(rule)?.[1];
-  return program ? `${program} commands` : rule;
-}

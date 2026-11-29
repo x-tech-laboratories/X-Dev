@@ -6,13 +6,15 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, watch, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { Document, parseDocument } from "yaml";
+import { frontmatter_list, frontmatter_text, frontmatter_values, parse_frontmatter, write_frontmatter } from "@x-tech-laboratories/x-app/frontmatter";
+import type { Document } from "yaml";
 
 import {
   check_stage,
   default_max_proposals,
   done,
   efforts,
+  gate_name_now,
   label_of_id,
   sort_stages,
   stage_file_name,
@@ -33,32 +35,18 @@ interface StageFile {
   prompt: string;
 }
 
-const frontmatter_pattern = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/;
-
+// A stage file's frontmatter and its prompt, the body after it; throws in plain words when it is not one.
 export function parse_stage_file(text: string): StageFile {
-  const match = frontmatter_pattern.exec(text);
-  if (!match) throw new Error("it does not start with a frontmatter block between --- lines");
-  const frontmatter = parseDocument(match[1]!);
-  if (frontmatter.errors.length) throw new Error(`its frontmatter is not valid YAML: ${frontmatter.errors[0]!.message}`);
-  if (frontmatter.contents !== null && !(frontmatter.toJS() instanceof Object)) throw new Error("its frontmatter is not a set of keys");
-  return { frontmatter, prompt: match[2]!.trim() };
-}
-
-function text_of(value: unknown): string {
-  return typeof value === "string" ? value : typeof value === "number" ? String(value) : "";
+  const file = parse_frontmatter(text);
+  return { frontmatter: file.frontmatter, prompt: file.body };
 }
 
 // Claude Code takes tools as a comma-separated line; a list is read too.
-function list_of(value: unknown): string[] {
-  if (Array.isArray(value)) return value.map(text_of).filter(Boolean);
-  return text_of(value)
-    .split(",")
-    .map((part) => part.trim())
-    .filter(Boolean);
-}
+const text_of = frontmatter_text;
+const list_of = frontmatter_list;
 
 export function stage_of_file(id: string, file: StageFile): Stage {
-  const keys = (file.frontmatter.toJS() ?? {}) as Record<string, unknown>;
+  const keys = frontmatter_values({ frontmatter: file.frontmatter, body: file.prompt });
   const effort = text_of(keys.effort);
   const order = Number(keys["x-dev-order"]);
   const max_proposals = Number(keys["x-dev-max-proposals"] ?? default_max_proposals);
@@ -71,7 +59,7 @@ export function stage_of_file(id: string, file: StageFile): Stage {
     model: text_of(keys.model),
     effort: efforts.includes(effort as Effort) ? (effort as Effort) : "",
     mode: is_run_mode(keys["x-dev-mode"]) ? keys["x-dev-mode"] : "",
-    gates: list_of(keys["x-dev-gates"]),
+    gates: list_of(keys["x-dev-gates"]).map(gate_name_now),
     max_proposals: Number.isInteger(max_proposals) && max_proposals >= 0 ? max_proposals : default_max_proposals,
     paths: list_of(keys["x-dev-paths"]),
     tools: list_of(keys.tools),
@@ -82,29 +70,27 @@ export function stage_of_file(id: string, file: StageFile): Stage {
 
 // ── Writing ──────────────────────────────────────────────────────────────────
 
-function set_or_drop(document: Document, key: string, value: unknown): void {
-  const is_empty = value === "" || (Array.isArray(value) && value.length === 0);
-  if (is_empty) document.delete(key);
-  else document.set(key, value);
-}
-
 // The file's text with the stage's fields set, every other key and comment kept.
 export function write_stage_file(stage: Stage, previous: Document | null): string {
-  const document = previous ?? new Document({});
-  document.set("name", `stage-${stage.id}`);
-  set_or_drop(document, "description", stage.description);
-  set_or_drop(document, "model", stage.model);
-  set_or_drop(document, "effort", stage.effort);
-  set_or_drop(document, "tools", stage.tools.join(", "));
-  set_or_drop(document, "disallowedTools", stage.disallowed_tools.join(", "));
-  document.set("x-dev-label", stage.label);
-  document.set("x-dev-order", stage.order);
-  document.set("x-dev-next", stage.next);
-  set_or_drop(document, "x-dev-gates", stage.gates);
-  document.set("x-dev-max-proposals", stage.max_proposals);
-  set_or_drop(document, "x-dev-paths", stage.paths);
-  set_or_drop(document, "x-dev-mode", stage.mode);
-  return `---\n${String(document).trimEnd()}\n---\n\n${stage.prompt.trim()}\n`;
+  return write_frontmatter(
+    {
+      name: `stage-${stage.id}`,
+      description: stage.description,
+      model: stage.model,
+      effort: stage.effort,
+      tools: stage.tools.join(", "),
+      disallowedTools: stage.disallowed_tools.join(", "),
+      "x-dev-label": stage.label,
+      "x-dev-order": stage.order,
+      "x-dev-next": stage.next,
+      "x-dev-gates": stage.gates,
+      "x-dev-max-proposals": stage.max_proposals,
+      "x-dev-paths": stage.paths,
+      "x-dev-mode": stage.mode,
+    },
+    stage.prompt,
+    previous,
+  );
 }
 
 // ── Folder ───────────────────────────────────────────────────────────────────

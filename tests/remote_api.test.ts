@@ -1,25 +1,20 @@
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { DatabaseSync } from "node:sqlite";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { FastifyInstance, InjectOptions } from "fastify";
 
-import { hash_password } from "@x-tech-laboratories/x-libs/server/passwords";
-
-import { build_app } from "../src/server/app.ts";
 import { local_only_settings, remote_runner } from "../src/server/remote_runner.ts";
 import { create_stage_files } from "../src/server/stage_files.ts";
 import { runner_api } from "../src/shared/runs/api.ts";
 import { runner_method_names, type RunnerMethods } from "../src/shared/runs/runner.ts";
-import { open_store } from "../src/shared/store.ts";
+import { build_test_host, password, type TestHost } from "./helpers/host.ts";
 
-let app: FastifyInstance;
-const password = "a long enough password";
+let host: TestHost | null = null;
 
 afterEach(async () => {
-  await app?.close();
+  await host?.stop();
+  host = null;
 });
 
 // A runner that records what it was asked and starts nothing.
@@ -56,33 +51,20 @@ function fake_runner() {
   } satisfies Record<keyof RunnerMethods, unknown>;
 }
 
-const no_backups = {
-  list_backups: async () => [],
-  create_backup: async () => ({ name: "", taken_at: "", is_automatic: false, size_bytes: 0 }),
-  restore_backup: async () => undefined,
-  remove_backup: async () => undefined,
-  get_backup_schedule: () => ({ automatic: true, to_keep: 14 }),
-  set_backup_schedule: () => undefined,
-};
-
+// A daemon that lets other devices connect, running agents where a runner is given, or a server that runs none.
 async function start(runner?: ReturnType<typeof fake_runner>) {
-  const database = new DatabaseSync(":memory:");
-  open_store(database);
   const stages = create_stage_files({ folder: mkdtempSync(join(tmpdir(), "x-dev-stages-")) }).methods;
-  app = await build_app({ database, declared: new Map([["root", hash_password(password)]]), web_folder: "/nonexistent", backups: no_backups, stages, ...(runner ? { runner: runner as unknown as RunnerMethods } : {}) });
-  const admin_token = (await app.inject({ method: "POST", url: "/api/login", payload: { name: "root", password, device: "phone" } })).json().token as string;
-  // A plain user, added by the admin from a browser session.
-  const session = (await app.inject({ method: "POST", url: "/api/login", payload: { name: "root", password } })).headers["set-cookie"] as string;
-  await app.inject({ method: "POST", url: "/api/users", headers: { cookie: session.split(";")[0]! }, payload: { name: "guest", password, role: "user" } });
-  const user_token = (await app.inject({ method: "POST", url: "/api/login", payload: { name: "guest", password, device: "laptop" } })).json().token as string;
-  const as = (token: string) => (options: InjectOptions) => app.inject({ ...options, headers: { ...options.headers, authorization: `Bearer ${token}` } });
-  return { admin: as(admin_token), user: as(user_token) };
+  host = await build_test_host({
+    kind: runner ? "desktop" : "server",
+    tables: { stages: { methods: stages }, ...(runner ? { runner: { methods: runner, elsewhere: remote_runner(runner as unknown as RunnerMethods) } } : {}) },
+  });
+  return { admin: host.admin, user: host.user, app: host.server };
 }
 
 describe("the runner over the network", () => {
   it("answers only a signed-in admin", async () => {
     const runner = fake_runner();
-    const { admin, user } = await start(runner);
+    const { admin, user, app } = await start(runner);
 
     expect((await app.inject({ method: "POST", url: "/api/runner/start_run", payload: ["item-1", {}] })).statusCode).toBe(401);
     expect((await user({ method: "POST", url: "/api/runner/start_run", payload: ["item-1", {}] })).statusCode).toBe(403);
@@ -108,14 +90,14 @@ describe("the runner over the network", () => {
   it("tells the page whether it may run agents", async () => {
     const { admin, user } = await start(fake_runner());
 
-    expect((await admin({ method: "GET", url: "/api/abilities" })).json()).toEqual({ runner: true, stages: true, webhooks: false });
-    expect((await user({ method: "GET", url: "/api/abilities" })).json()).toEqual({ runner: false, stages: false, webhooks: false });
+    expect((await admin({ method: "POST", url: "/api/host/get_host_abilities", payload: [] })).json()).toEqual({ admin: true, tables: ["stages", "runner", "github_webhook"] });
+    expect((await user({ method: "POST", url: "/api/host/get_host_abilities", payload: [] })).json()).toEqual({ admin: false, tables: [] });
   });
 
   it("has no runner where none runs agents", async () => {
     const { admin } = await start();
 
-    expect((await admin({ method: "GET", url: "/api/abilities" })).json()).toEqual({ runner: false, stages: true, webhooks: false });
+    expect((await admin({ method: "POST", url: "/api/host/get_host_abilities", payload: [] })).json()).toEqual({ admin: true, tables: ["stages", "github_webhook"] });
     expect((await admin({ method: "POST", url: "/api/runner/get_runner", payload: [] })).statusCode).toBe(404);
   });
 
@@ -129,7 +111,7 @@ describe("the runner over the network", () => {
   });
 
   it("lets a phone's page call across origins, the sign-in included", async () => {
-    await start();
+    const { app } = await start();
 
     const preflight = await app.inject({ method: "OPTIONS", url: "/api/login", headers: { origin: "https://localhost", "access-control-request-method": "POST", "access-control-request-headers": "content-type" } });
     expect(preflight.headers["access-control-allow-origin"]).toBe("*");
@@ -138,7 +120,7 @@ describe("the runner over the network", () => {
   });
 
   it("lets a phone's page follow the change events across origins", async () => {
-    await start();
+    const { app } = await start();
     await app.listen({ host: "127.0.0.1", port: 0 });
     const device = (await app.inject({ method: "POST", url: "/api/login", payload: { name: "root", password, device: "phone" } })).json().token as string;
 

@@ -3,9 +3,9 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import type { SqlDatabase } from "@x-tech-laboratories/x-libs/sql";
+import type { SqlDatabase } from "@x-tech-laboratories/x-app/sql";
 
-import { eq } from "@x-tech-laboratories/x-libs/drizzle";
+import { eq } from "@x-tech-laboratories/x-app/drizzle";
 
 import { drizzle_of } from "../feature.ts";
 import { status_sections, type StatusSheet } from "./model.ts";

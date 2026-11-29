@@ -2,7 +2,7 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { index, integer, real, sqliteTable, text } from "@x-tech-laboratories/x-libs/drizzle";
+import { index, integer, real, sqliteTable, text } from "@x-tech-laboratories/x-app/drizzle";
 
 import { items } from "../items/schema.ts";
 

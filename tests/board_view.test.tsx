@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import "@x-tech-laboratories/x-libs/web/react/test_stubs";
+import "@x-tech-laboratories/x-app/web/react/test_stubs";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -8,7 +8,7 @@ import { DatabaseSync } from "node:sqlite";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { Client } from "@x-tech-laboratories/x-libs/electron/bridge";
+import type { Client } from "@x-tech-laboratories/x-app/electron/bridge";
 
 import { create_stage_files } from "../src/server/stage_files.ts";
 import { report_summary } from "../src/shared/runs/model.ts";
@@ -16,8 +16,9 @@ import { runner_setting_defaults, type RunnerMethods } from "../src/shared/runs/
 import { insert_run, update_run } from "../src/shared/runs/store.ts";
 import type { StagesMethods } from "../src/shared/stages/model.ts";
 import { bind_methods, open_store, type DevMethods } from "../src/shared/store.ts";
-import { page, set_page_api } from "../src/web/api.ts";
-import { App } from "../src/web/App.tsx";
+import { page } from "../src/web/api.ts";
+import { set_dev_page as set_page_api } from "./helpers/page.tsx";
+import { DevApp as App } from "./helpers/page.tsx";
 import { is_send_back } from "../src/web/board/index.tsx";
 
 function as_client(methods: object): unknown {

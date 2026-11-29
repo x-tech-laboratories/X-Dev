@@ -1,19 +1,16 @@
-// Links such as x-dev://items, which open the desktop app on that page from a notification or any other
-// program.
+// Links such as x-dev://items, which open the desktop app on that page from a notification or any other program, on
+// X-App's app links.
+
+// ── Imports ──────────────────────────────────────────────────────────────────
+
+import { app_link as link_in, route_of_link as route_in } from "@x-tech-laboratories/x-app/app/links";
 
 // ── Links ────────────────────────────────────────────────────────────────────
 
 export const link_scheme = "x-dev";
 
-const link_pattern = /^x-dev:\/\/([a-z0-9/_-]*)$/i;
-
 // The link to a page, given its route such as "#/items".
-export function app_link(route: string): string {
-  return `${link_scheme}://${route.replace(/^#?\/?/, "")}`;
-}
+export const app_link = (route: string): string => link_in(link_scheme, route);
 
 // The page's route a link names, such as "#/items", or null when the text is not one of the app's links.
-export function route_of_link(text: string): string | null {
-  const path = link_pattern.exec(text)?.[1];
-  return path === undefined ? null : `#/${path.replace(/\/+$/, "")}`;
-}
+export const route_of_link = (text: string): string | null => route_in(link_scheme, text);

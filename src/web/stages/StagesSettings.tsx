@@ -4,15 +4,15 @@
 // ── Imports ──────────────────────────────────────────────────────────────────
 
 import { useState } from "react";
-import type { Client } from "@x-tech-laboratories/x-libs/electron/bridge";
-import { ChipField, with_draft } from "@x-tech-laboratories/x-libs/web/react/chip_field";
-import { NumberField, Select } from "@x-tech-laboratories/x-libs/web/react/controls";
-import { Dialog } from "@x-tech-laboratories/x-libs/web/react/dialog";
-import { FormGroup, FormRow, Toolbar } from "@x-tech-laboratories/x-libs/web/react/layout";
-import { Empty, Loaded, use_resource } from "@x-tech-laboratories/x-libs/web/react/states";
-import { ComboField } from "@x-tech-laboratories/x-libs/web/react/suggestions";
-import { DataTable, type TableColumn } from "@x-tech-laboratories/x-libs/web/react/table";
-import { toast } from "@x-tech-laboratories/x-libs/web/react/toasts";
+import type { Client } from "@x-tech-laboratories/x-app/electron/bridge";
+import { ChipField, with_draft } from "@x-tech-laboratories/x-app/web/react/chip_field";
+import { NumberField, Select } from "@x-tech-laboratories/x-app/web/react/controls";
+import { Dialog } from "@x-tech-laboratories/x-app/web/react/dialog";
+import { FormGroup, FormRow, Toolbar } from "@x-tech-laboratories/x-app/web/react/layout";
+import { Empty, Loaded, use_resource } from "@x-tech-laboratories/x-app/web/react/states";
+import { ComboField } from "@x-tech-laboratories/x-app/web/react/suggestions";
+import { DataTable, type TableColumn } from "@x-tech-laboratories/x-app/web/react/table";
+import { toast } from "@x-tech-laboratories/x-app/web/react/toasts";
 
 import { run_mode_labels, run_modes, type RunMode } from "../../shared/runs/modes.ts";
 import { default_max_proposals, done, efforts, gate_names, model_suggestions, tool_suggestions, type Effort, type Stage, type StageInput, type StagesMethods } from "../../shared/stages/model.ts";

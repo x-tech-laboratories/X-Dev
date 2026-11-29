@@ -4,7 +4,7 @@
 // ── Imports ──────────────────────────────────────────────────────────────────
 
 import { useState, type KeyboardEvent } from "react";
-import { PathInput } from "@x-tech-laboratories/x-libs/web/react/controls";
+import { PathInput } from "@x-tech-laboratories/x-app/web/react/controls";
 
 // ── Adding ───────────────────────────────────────────────────────────────────
 

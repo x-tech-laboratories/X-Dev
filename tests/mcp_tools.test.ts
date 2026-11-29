@@ -4,14 +4,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
-import { afterEach, describe, expect, it } from "vitest";
-import type { FastifyInstance } from "fastify";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { create_local_mcp, type LocalMcp } from "@x-tech-laboratories/x-libs/electron/mcp";
-import { hash_password } from "@x-tech-laboratories/x-libs/server/passwords";
+import { mcp_tools } from "@x-tech-laboratories/x-app/app/host_tables";
+import { create_local_mcp, type LocalMcp } from "@x-tech-laboratories/x-app/electron/mcp";
 
-import { build_app } from "../src/server/app.ts";
-import { create_mcp_call, mcp_api } from "../src/server/mcp_calls.ts";
+import { app as dev_app } from "../src/app.ts";
+import { remote_runner } from "../src/server/remote_runner.ts";
 import { create_run_tools, type RunTools } from "../src/server/run_tools.ts";
 import { create_runner, type Runner } from "../src/server/runner.ts";
 import { create_stage_files } from "../src/server/stage_files.ts";
@@ -19,23 +18,26 @@ import { mcp_instructions } from "../src/shared/mcp.ts";
 import { runner_api } from "../src/shared/runs/api.ts";
 import { stages_api } from "../src/shared/stages/api.ts";
 import { bind_methods, dev_api, is_read_only, open_store } from "../src/shared/store.ts";
+import { build_test_host, password, type TestHost } from "./helpers/host.ts";
+
+// Each test runs a real stand-in agent process, which takes longer while the whole suite runs at once.
+vi.setConfig({ testTimeout: 30_000 });
 
 const fake_claude = join(import.meta.dirname, "fixtures", "fake_claude.mjs");
 const fake_gh = join(import.meta.dirname, "fixtures", "fake_gh.mjs");
-const password = "a long enough password";
-
-let app: FastifyInstance | null = null;
+let host: TestHost | null = null;
 let local: LocalMcp | null = null;
 let runner: Runner | null = null;
 let run_tools: RunTools | null = null;
 
 afterEach(async () => {
-  await app?.close();
+  await host?.stop();
   await local?.stop();
   runner?.stop_current();
   await runner?.idle();
   await run_tools?.stop();
-  app = local = runner = run_tools = null;
+  local = runner = run_tools = null;
+  host = null;
 });
 
 // A throwaway checkout whose origin names x-tech-laboratories/X-Dev, standing in for the user's own.
@@ -88,13 +90,13 @@ function answer(result: Record<string, unknown>): { error: boolean; value: unkno
 
 async function server_endpoint() {
   const parts = await daemon_parts();
-  const backups = { list_backups: async () => [], create_backup: async () => ({}), restore_backup: async () => undefined, remove_backup: async () => undefined, get_backup_schedule: () => ({}), set_backup_schedule: () => undefined } as never;
-  app = await build_app({ database: parts.database, declared: new Map([["root", hash_password(password)]]), web_folder: "/nonexistent", backups, stages: parts.stages, runner: parts.runner.methods });
-  await app.listen({ host: "127.0.0.1", port: 0 });
-  const base = `http://127.0.0.1:${(app.server.address() as { port: number }).port}`;
+  // A daemon that lets other devices connect, its runner refusing from elsewhere what only this computer may change.
+  host = await build_test_host({ kind: "desktop", database: parts.database, tables: { stages: { methods: parts.stages }, runner: { methods: parts.runner.methods, elsewhere: remote_runner(parts.runner.methods) } } });
+  const server = host.server;
+  await server.listen({ host: "127.0.0.1", port: 0 });
+  const base = `http://127.0.0.1:${(server.server.address() as { port: number }).port}`;
   const sign_in = async (name: string) => ((await (await fetch(`${base}/api/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name, password, device: "a session" }) })).json()) as { token: string }).token;
   const session = (await fetch(`${base}/api/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: "root", password }) })).headers.get("set-cookie")!.split(";")[0]!;
-  await fetch(`${base}/api/users`, { method: "POST", headers: { "content-type": "application/json", cookie: session }, body: JSON.stringify({ name: "guest", password, role: "user" }) });
   const read_only = ((await (await fetch(`${base}/api/account/tokens`, { method: "POST", headers: { "content-type": "application/json", cookie: session }, body: JSON.stringify({ name: "reader", read_only: true }) })).json()) as { token: string }).token;
   const as = (token: string) => (method: string, params?: unknown) => mcp(`${base}/api/mcp`, { authorization: `Bearer ${token}` }, method, params);
   return { ...parts, admin: as(await sign_in("root")), user: as(await sign_in("guest")), reader: as(read_only), anyone: async () => (await fetch(`${base}/api/mcp`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" })).status };
@@ -166,8 +168,9 @@ describe("the desktop daemon's local MCP endpoint", () => {
   it("is off until turned on, then listens on 127.0.0.1 alone and adds an item with its issue", async () => {
     const parts = await daemon_parts();
     const settings_file = join(mkdtempSync(join(tmpdir(), "x-dev-mcp-")), "mcp.json");
-    const call = create_mcp_call({ database: () => parts.database, announce: () => undefined, stages: parts.stages, runner: parts.runner.methods });
-    local = create_local_mcp({ name: "x-dev", version: "0.0.0", instructions: mcp_instructions, api: mcp_api(true), is_read_only, settings_file, default_port: 0, call });
+    const services = { tables: { stages: { methods: parts.stages }, runner: { methods: parts.runner.methods, elsewhere: remote_runner(parts.runner.methods) } }, stop: () => undefined };
+    const tools = mcp_tools(dev_app, { kind: "desktop", from_network: true, is_admin: () => true }, () => services, () => parts.database, () => undefined);
+    local = create_local_mcp({ name: "x-dev", version: "0.0.0", instructions: mcp_instructions, api: tools.api, is_read_only, settings_file, default_port: 0, call: (method, args) => tools.call(method, args) });
     await local.start();
     expect((await local.methods.get_local_mcp_status()).state).toBe("off");
 

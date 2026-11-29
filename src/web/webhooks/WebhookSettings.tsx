@@ -4,15 +4,16 @@
 // ── Imports ──────────────────────────────────────────────────────────────────
 
 import { useState, type FormEvent } from "react";
-import type { Client } from "@x-tech-laboratories/x-libs/electron/bridge";
-import { format_age } from "@x-tech-laboratories/x-libs/durations";
-import { show_once } from "@x-tech-laboratories/x-libs/web/react/accounts";
-import { StatusPill } from "@x-tech-laboratories/x-libs/web/react/badges";
-import { CommitInput } from "@x-tech-laboratories/x-libs/web/react/controls";
-import { confirm_dialog } from "@x-tech-laboratories/x-libs/web/react/dialog";
-import { SettingRow } from "@x-tech-laboratories/x-libs/web/react/layout";
-import { Loaded, use_resource } from "@x-tech-laboratories/x-libs/web/react/states";
-import { toast } from "@x-tech-laboratories/x-libs/web/react/toasts";
+import type { Client } from "@x-tech-laboratories/x-app/electron/bridge";
+import { format_age } from "@x-tech-laboratories/x-app/durations";
+import { show_once } from "@x-tech-laboratories/x-app/web/react/accounts";
+import { StatusPill } from "@x-tech-laboratories/x-app/web/react/badges";
+import { CommitInput } from "@x-tech-laboratories/x-app/web/react/controls";
+import { CopyButton } from "@x-tech-laboratories/x-app/web/react/copy_button";
+import { confirm_dialog } from "@x-tech-laboratories/x-app/web/react/dialog";
+import { SettingRow } from "@x-tech-laboratories/x-app/web/react/layout";
+import { Loaded, use_resource } from "@x-tech-laboratories/x-app/web/react/states";
+import { toast } from "@x-tech-laboratories/x-app/web/react/toasts";
 
 import type { RunnerMethods } from "../../shared/runs/runner.ts";
 import type { WebhookMethods, WebhookStatus } from "../../shared/webhooks/model.ts";
@@ -30,10 +31,6 @@ const event_labels: Record<string, string> = {
   issues: "Issues",
   issue_comment: "Issue comments",
 };
-
-function copy(text: string): void {
-  void navigator.clipboard?.writeText(text).then(() => toast("Copied."));
-}
 
 // Such as "2 minutes ago".
 function age_of(time: string, now: number): string {
@@ -94,7 +91,7 @@ export function WebhookSettings({ webhooks, runner }: { webhooks: Client<Webhook
               {found.payload_url ? (
                 <span className="inline-row">
                   <code className="webhook-url">{found.payload_url}</code>
-                  <button type="button" onClick={() => copy(found.payload_url)}>Copy</button>
+                  <CopyButton text={found.payload_url} />
                 </span>
               ) : (
                 <span>Give the public address first.</span>

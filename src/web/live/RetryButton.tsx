@@ -4,10 +4,10 @@
 // ── Imports ──────────────────────────────────────────────────────────────────
 
 import { useState } from "react";
-import { confirm_dialog, Dialog } from "@x-tech-laboratories/x-libs/web/react/dialog";
-import { FormRow } from "@x-tech-laboratories/x-libs/web/react/layout";
-import { MenuButton } from "@x-tech-laboratories/x-libs/web/react/menu_button";
-import { ComboField } from "@x-tech-laboratories/x-libs/web/react/suggestions";
+import { confirm_dialog, Dialog } from "@x-tech-laboratories/x-app/web/react/dialog";
+import { FormRow } from "@x-tech-laboratories/x-app/web/react/layout";
+import { MenuButton } from "@x-tech-laboratories/x-app/web/react/menu_button";
+import { ComboField } from "@x-tech-laboratories/x-app/web/react/suggestions";
 
 import type { RetryOptions } from "../../shared/runs/runner.ts";
 import type { RunMode } from "../../shared/runs/modes.ts";

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { mode_of_session, permission_rule, rule_words, starting_mode } from "../src/shared/runs/modes.ts";
+import { permission_rule, rule_words } from "@x-tech-laboratories/x-app/agent_transcript";
+
+import { mode_of_session, starting_mode } from "../src/shared/runs/modes.ts";
 import { add_permission, close_open_blocks, empty_transcript, waiting_permissions } from "../src/shared/runs/transcript.ts";
 
 describe("a run's permission mode", () => {

@@ -5,12 +5,12 @@
 // ── Imports ──────────────────────────────────────────────────────────────────
 
 import { useEffect, useState } from "react";
-import { format_duration } from "@x-tech-laboratories/x-libs/durations";
-import { format_count } from "@x-tech-laboratories/x-libs/web/format";
-import { Badge, StateBadge } from "@x-tech-laboratories/x-libs/web/react/badges";
-import { FollowingOutput } from "@x-tech-laboratories/x-libs/web/react/following";
-import { Select } from "@x-tech-laboratories/x-libs/web/react/controls";
-import { FormGroup, Tabs, Toolbar } from "@x-tech-laboratories/x-libs/web/react/layout";
+import { format_duration } from "@x-tech-laboratories/x-app/durations";
+import { format_count } from "@x-tech-laboratories/x-app/web/format";
+import { Badge, StateBadge } from "@x-tech-laboratories/x-app/web/react/badges";
+import { FollowingOutput } from "@x-tech-laboratories/x-app/web/react/following";
+import { Select } from "@x-tech-laboratories/x-app/web/react/controls";
+import { FormGroup, Tabs, Toolbar } from "@x-tech-laboratories/x-app/web/react/layout";
 
 import { can_retry } from "../../shared/runs/attempts.ts";
 import type { Run } from "../../shared/runs/model.ts";
@@ -19,9 +19,15 @@ import { offered_modes } from "./ModePicker.tsx";
 import { read_transcript } from "../../shared/runs/transcript.ts";
 import { data_watch, page, succeeds } from "../api.ts";
 import { run_state_labels } from "../items/words.ts";
-import { TranscriptView } from "../transcript/TranscriptView.tsx";
+import { TranscriptView } from "@x-tech-laboratories/x-app/web/react/transcript";
 import { ChangesView, changes_key } from "../changes/ChangesView.tsx";
 import { RetryButton } from "./RetryButton.tsx";
+
+// A tool allowed for the rest of its session is allowed for the rest of the run.
+const run_permission_words = {
+  decisions: { allowed: "Allowed", allowed_for_session: "Allowed for this run", denied: "Denied" },
+  allow_for_session: (rule: string) => `Allow ${rule} for This Run`,
+};
 
 // ── Time ─────────────────────────────────────────────────────────────────────
 
@@ -185,8 +191,9 @@ export function LiveRun({ run, stage_label, is_latest, standalone = true }: Live
               live={running}
               empty_text="The agent has not started yet."
               user_labels={{ input: `What ${stage_label} was given` }}
-              allow_for_run={page().daemon_is_here === true}
-              on_permission={runner && session_open ? (request_id, decision, message) => void succeeds(() => runner.answer_permission(run.id, request_id, decision, message)) : undefined}
+              allow_for_session={page().daemon_is_here === true}
+              permission_words={run_permission_words}
+              on_permission={runner && session_open ? (request_id, decision, message) => void succeeds(() => runner.answer_permission(run.id, request_id, decision === "allowed_for_session" ? "allowed_for_run" : decision, message)) : undefined}
             />
           ) : (
             <FollowingOutput text={run.output || "Nothing yet."} active={running} toggle />

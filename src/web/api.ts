@@ -1,96 +1,48 @@
-// The page's one way to the data, whichever host it runs on, a watch every view reloads on when anything changed, here
-// or on another page or device, and calls run with their failure shown as a toast.
+// The page's one way to the data, on X-App's base page, whichever host it runs on: X-Dev's calls typed, the host
+// tables the host lets this viewer reach (the stage files, the runner and GitHub's webhook), a watch every view reloads
+// on when anything changed, and calls run with their failure shown as a toast.
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import type { Client } from "@x-tech-laboratories/x-libs/electron/bridge";
-import { describe_error } from "@x-tech-laboratories/x-libs/web/errors";
-import { create_watch } from "@x-tech-laboratories/x-libs/web/watch";
-import { use_resource, type Resource } from "@x-tech-laboratories/x-libs/web/react/states";
-import { toast } from "@x-tech-laboratories/x-libs/web/react/toasts";
+import { data_watch, host_table, page_hooks, set_page_api } from "@x-tech-laboratories/x-app/app/web/page";
+import type { PageApi } from "@x-tech-laboratories/x-app/app/protocol";
+import type { Client } from "@x-tech-laboratories/x-app/electron/bridge";
+import { attempt_value, show_error, succeeds } from "@x-tech-laboratories/x-app/web/react/toasts";
 
-import { is_read_only, type PageApi } from "../shared/page_api.ts";
-import type { DevMethods } from "../shared/store.ts";
+import type { DevMethods } from "../app.ts";
+import type { RunnerMethods } from "../shared/runs/runner.ts";
+import type { StagesMethods } from "../shared/stages/model.ts";
+import type { WebhookMethods } from "../shared/webhooks/model.ts";
+
+export { data_watch, set_page_api, show_error, succeeds };
 
 // ── Api ──────────────────────────────────────────────────────────────────────
 
-// Bumped after each write this page makes and each change from elsewhere.
-export const data_watch = create_watch();
+const hooks = page_hooks<DevMethods>();
 
-let page_api: PageApi | null = null;
-
-// A write tells this page's views too, since the host only tells the other pages.
-// Calls are looked up by name as they are made, since a browser's calls are a proxy with no list of names.
-export function set_page_api(api: PageApi): void {
-  const host_calls = api.calls as unknown as Record<string, (...args: unknown[]) => Promise<unknown>>;
-  const calls = new Proxy({} as Client<DevMethods>, {
-    get: (_target, name) => {
-      if (typeof name !== "string") return undefined;
-      return async (...args: unknown[]) => {
-        const result = await host_calls[name]!(...args);
-        if (!is_read_only(name)) data_watch.bump();
-        return result;
-      };
-    },
-  });
-  page_api = { ...api, calls };
-  api.on_change(() => data_watch.bump());
+// The base page's api with X-Dev's host tables by name, each left out where the host does not let this viewer reach it.
+export interface DevPage extends PageApi<DevMethods> {
+  stages?: Client<StagesMethods>;
+  runner?: Client<RunnerMethods>;
+  github_webhook?: Client<WebhookMethods>;
 }
 
-export function page(): PageApi {
-  if (!page_api) throw new Error("the page's api has not been set up");
-  return page_api;
+export function page(): DevPage {
+  const stages = host_table<StagesMethods>("stages");
+  const runner = host_table<RunnerMethods>("runner");
+  const github_webhook = host_table<WebhookMethods>("github_webhook");
+  return { ...hooks.page(), ...(stages ? { stages } : {}), ...(runner ? { runner } : {}), ...(github_webhook ? { github_webhook } : {}) };
 }
 
 // Every data call, such as calls().get_settings().
-export function calls(): Client<DevMethods> {
-  return page().calls;
-}
+export const calls = hooks.calls;
+export const use_data = hooks.use_data;
+export const use_settings = hooks.use_settings;
 
-// Saves one setting, such as set_setting("mass_unit", "lb").
+// Saves one setting, such as set_setting("history_days", 90).
 export async function set_setting(key: string, value: unknown): Promise<void> {
-  await calls().set_setting(key, value);
-}
-
-// ── Failures ─────────────────────────────────────────────────────────────────
-
-// Shows anything thrown as a toast.
-export function show_error(error: unknown): void {
-  toast(describe_error(error), { tone: "bad" });
+  await calls().set_setting(key as never, value as never);
 }
 
 // Runs a call and shows its failure as a toast, giving undefined back then.
-export async function attempt<Result>(work: () => Promise<Result>, done?: string): Promise<Result | undefined> {
-  try {
-    const result = await work();
-    if (done) toast(done, { tone: "good" });
-    return result;
-  } catch (error) {
-    show_error(error);
-    return undefined;
-  }
-}
-
-// Whether a call that answers nothing went through, its failure shown as a toast.
-export async function succeeds(work: () => Promise<unknown>, done?: string): Promise<boolean> {
-  try {
-    await work();
-    if (done) toast(done, { tone: "good" });
-    return true;
-  } catch (error) {
-    show_error(error);
-    return false;
-  }
-}
-
-// ── Hooks ────────────────────────────────────────────────────────────────────
-
-// Loads with the page's calls and loads again quietly whenever the data changed.
-export function use_data<Data>(load: (api: Client<DevMethods>) => Promise<Data>, dependencies: unknown[] = []): Resource<Data> {
-  return use_resource(() => load(calls()), dependencies, { watch: data_watch });
-}
-
-// Every setting, with the defaults filled in by the host.
-export function use_settings(): Resource<Record<string, unknown>> {
-  return use_data((api) => api.get_settings());
-}
+export const attempt = attempt_value;

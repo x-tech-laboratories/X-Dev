@@ -40,13 +40,13 @@ describe("store", () => {
     const source_database = open_database();
     const target_database = open_database();
     const source = bind_methods(() => source_database, () => undefined);
-    source.set_setting("history.keep_days", 30);
+    source.set_setting("history_days", 30);
     const file = source.export_settings();
 
     const target = bind_methods(() => target_database, () => undefined);
     const result = target.import_settings({ ...file, settings: { ...file.settings, unknown: 1 } });
 
-    expect(file).toMatchObject({ app: "x-dev", kind: "settings", settings: { "history.keep_days": 30 } });
+    expect(file).toMatchObject({ app: "x-dev", kind: "settings", settings: { "history_days": 30 } });
     expect(result).toEqual({ changed: 1, unchanged: 0 });
   });
 

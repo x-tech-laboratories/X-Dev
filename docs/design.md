@@ -21,11 +21,11 @@ atomic: it ends by saving a report, and the next stage starts from that report a
 | Stage     | Does                                                                                   | Can edit |
 | --------- | -------------------------------------------------------------------------------------- | -------- |
 | Triage    | Sorts the issue into bug or feature, reproduces a bug, finds duplicates, splits an issue too big for one item, and names the stages the item needs | no |
-| Plan      | Reads the issue and the code, checks X-Libs and Halon for reuse, writes the plan, asks questions | no |
+| Plan      | Reads the issue and the code, checks X-App and Halon for reuse, writes the plan, asks questions | no |
 | Specify   | Writes the behaviour as failing tests, as the [testing guideline](https://x-tech-laboratories.github.io/guidelines/testing/) asks; a bug gets a test that fails because of it | tests only |
 | Implement | Writes the code until Specify's tests pass, without changing them, and raises the coverage floor | yes, not Specify's tests |
 | Verify    | Runs the real app off the user's screen, under Xvfb, works through the change and takes screenshots | no code |
-| Extract   | Moves what other apps could use into X-Libs or Halon, or adds it to X-Libs' TODO        | yes      |
+| Extract   | Moves what other apps could use into X-App or Halon, or adds it to X-App's TODO        | yes      |
 | Docs      | Brings the README, docs, comments and Verify's screenshots in line with the change      | docs only |
 | Review    | Reviews code, security, docs and UI against the standards with a different model from Implement's; pushes and opens the pull request when it passes, or sends the item back | no |
 | Release   | After the user merges, makes the version and changelog from the commits and tags it, so CI builds and publishes the release | version only |
@@ -185,8 +185,8 @@ which goes into the report and the issue.
 The same checks are a command, `x-dev-check [gate...]`, so a repository's CI can run them on every
 pull request and nothing that skipped X-Dev gets past them. Checks read only the code around strings
 and regular expressions, so a check's own patterns or test data do not trip it. `commits`, `secrets`,
-`leftovers`, `comments`, `coverage`, `x-libs` and `dependencies` are X-Libs' change checks, which any
-X-app's CI runs with `x-libs-check`; the other gates are X-Dev's own.
+`leftovers`, `comments`, `coverage`, `x-app` and `dependencies` are X-App's change checks, which any
+X-app's CI runs with `x-app-check`; the other gates are X-Dev's own.
 
 | Gate | Checks | After |
 | ---- | ------ | ----- |
@@ -204,7 +204,7 @@ X-app's CI runs with `x-libs-check`; the other gates are X-Dev's own.
 | `leftovers` | No debug output, commented-out code, unused exports or TODOs without an issue in the diff | Implement, Extract |
 | `comments` | Each comment in the diff is one plain line in the present tense | Implement, Extract, Docs |
 | `size` | Functions and files over a set length are named for Review (a warning, not a failure) | Implement, Extract |
-| `x-libs` | No direct import of a library X-Libs wraps, such as `drizzle-orm` or `@tanstack/react-table`, outside X-Libs itself | Implement, Extract |
+| `x-app` | No direct import of a library X-App wraps, such as `drizzle-orm` or `@tanstack/react-table`, outside X-App itself | Implement, Extract |
 | `dependencies` | A new dependency is named for Review, with its licence, which must be one of the licences GPL-3.0-or-later can take in | Implement, Extract |
 | `ci` | The pull request's checks pass; checks still running hold the item until they finish | Review |
 
@@ -227,7 +227,7 @@ a terminal session and X-Dev run exactly the same stages. The frontmatter is Cla
 x-dev-order: 2          # place in the pipeline
 x-dev-next: extract     # the stage that normally follows
 x-dev-label: Implement  # the name the page shows
-x-dev-gates: [worktree, tests-kept, tests-pass, types-lint, coverage, commits, secrets, leftovers, comments, size, x-libs, dependencies]
+x-dev-gates: [worktree, tests-kept, tests-pass, types-lint, coverage, commits, secrets, leftovers, comments, size, x-app, dependencies]
 x-dev-paths: ["**"]     # what the stage may change; Specify has ["tests/**"]
 x-dev-mode: acceptEdits # its runs' permission mode; left out for the runner's setting
 ```
@@ -289,7 +289,7 @@ in the item's worktree. It runs on the user's own Claude login.
   `input_json_delta`), whole `assistant` and `user` messages, and one `result` per turn with the
   final text, `is_error` and the session's cost so far; the report block is read from the last
   turn's text.
-- The process is X-Dev's own line program (`src/server/line_program.ts`, X-Libs' `run_program` with
+- The process is X-Dev's own line program (`src/server/line_program.ts`, X-App's `run_program` with
   an open input: no shell, its own process group, stopped by an abort signal).
 - Where a managed MCP config is present, Claude Code refuses both `--strict-mcp-config` and
   `--mcp-config`, so X-Dev's run tools are not an MCP server: they are a small HTTP server on
@@ -323,7 +323,7 @@ Other backends, such as OpenCode, can be added as plugins later.
   minute while checks run and every five minutes otherwise.
 - GitHub's webhooks make that at once. `POST /api/github/webhook` on the server, or on a desktop
   daemon that lets other devices connect, takes `ping`, `pull_request`, `check_suite`, `check_run`,
-  `status`, `workflow_run`, `issues` and `issue_comment`, with no session: X-Libs `server/forge_webhook`
+  `status`, `workflow_run`, `issues` and `issue_comment`, with no session: X-App `server/forge_webhook`
   checks `X-Hub-Signature-256` over the raw body in constant time against the host's secret, refuses
   anything unsigned with 401, turns away an address that keeps failing, and answers other events with
   204. Only the repository and the pull request numbers, branches and issue numbers a delivery names
@@ -365,7 +365,7 @@ Other backends, such as OpenCode, can be added as plugins later.
   opens the item at that run; dragging it to an earlier column, or Alt and Left, sends it back after
   a confirm, and no later column takes a dragged card, since stages move on only by a run's report.
   Finished items show in a Done column when asked; on a phone the columns stack. The board fills
-  the window, scrolling inside itself with its column heads in view. X-Dev draws it with X-Libs' `Board` widget; the card (`src/web/board/ItemCard.tsx`) draws
+  the window, scrolling inside itself with its column heads in view. X-Dev draws it with X-App's `Board` widget; the card (`src/web/board/ItemCard.tsx`) draws
   only what goes inside the widget's card.
 - **New item**: two ways in, side by side. **Describe it** takes free text, such as a pasted bug report
   or a few lines of an idea, and an agent fills in the form from it: title, feature or bug, the
@@ -422,9 +422,9 @@ on the machine that holds the repositories and the Claude login, with the deskto
 apps as UIs onto it. Android and other computers connect to it as a remote daemon. Items, runs and
 reports sync; worktrees and stage files stay on the machine that runs the agents.
 
-## Built from X-Libs
+## Built from X-App
 
-| Need | X-Libs |
+| Need | X-App |
 | ---- | ------ |
 | Daemon and window, socket, autostart, tray, connections | `local_daemon`, `autostart`, `electron/*`, `connections`, `daemon_link`, `server/call_table` |
 | Store, migrations, history, sync, backups | `sql`, `drizzle`, `history`, `sync_engine`, `sync_client`, `server/sync_routes`, `server/sqlite_backups` |
@@ -442,7 +442,7 @@ reports sync; worktrees and stage files stay on the machine that runs the agents
 | Plugins | `plugins`, `web/react/plugins` |
 | Change checks and `x-dev-check` | `change_checks`, `change_checks_git` (`read_change`), `change_checks_cli` (`run_check_command`) |
 
-Missing from X-Libs, to be built there rather than in X-Dev:
+Missing from X-App, to be built there rather than in X-Dev:
 
 - A diff view: a file's change side by side or in one column with word marks and folds, and the changed
   files as a folder tree. X-Dev's is built app-local in `src/web/diff/` and `src/shared/diff/`, on
@@ -457,11 +457,11 @@ Missing from X-Libs, to be built there rather than in X-Dev:
 ## Milestones
 
 1. **Skeleton**: the app from the standard's checklist, with the daemon, store, Shell, Settings and CI,
-   on X-Libs.
+   on X-App.
 2. **Stages**: reading and editing the stage files.
 3. **Runs**: items by hand or described in free text for an agent to fill in, running a stage through
    Claude Code, reports, discard, questions, the status sheet tools and proposals; no GitHub yet.
-4. **Gates**: the gates and `x-dev-check`, then the change checks moved into X-Libs.
+4. **Gates**: the gates and `x-dev-check`, then the change checks moved into X-App.
 5. **GitHub**: issues, labels, comments, pull requests and checks.
 6. **Board and item pages**, the diff view, notifications.
 7. **Android and remote daemons**.
@@ -507,7 +507,7 @@ five cents in all, through a Node script that spoke the protocol the runner spea
   questions, answers and reports, and proposals changed on each side; a run synced from the other daemon is not failed
   at start, answered or discarded there. A daemon that serves sync to another device and syncs with a server passes the
   server's changes on to the device, but not the device's to the server, since the sync engine sends only the changes
-  made on the daemon itself; that test is marked as failing until X-Libs carries them along.
+  made on the daemon itself; that test is marked as failing until X-App carries them along.
 - The phone's and browser's calls to a daemon, its event stream, the first-connection screen, the Connections and
   Other devices settings and phone notices are tested in jsdom against stand-ins. The desktop main process's switch
   between daemons (`src/main/daemon_router.ts`), its change events, restarting this computer's daemon and its notices

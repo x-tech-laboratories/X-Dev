@@ -6,22 +6,23 @@ import { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { FastifyInstance, InjectOptions } from "fastify";
 
-import { hash_password } from "@x-tech-laboratories/x-libs/server/passwords";
-import { file_sync_storage } from "@x-tech-laboratories/x-libs/sync_file_storage";
-import { decode_pairing_offer } from "@x-tech-laboratories/x-libs/sync_seal";
+import { file_sync_storage } from "@x-tech-laboratories/x-app/sync_file_storage";
+import { create_sync_peer } from "@x-tech-laboratories/x-app/sync_peer";
+import { decode_pairing_offer } from "@x-tech-laboratories/x-app/sync_seal";
 
-import { build_app } from "../src/server/app.ts";
-import { create_stage_files } from "../src/server/stage_files.ts";
 import { stages_method_names } from "../src/shared/stages/model.ts";
-import { method_names, open_store } from "../src/shared/store.ts";
+import { method_names, open_store, sync_engine } from "../src/shared/store.ts";
+import { webhook_method_names } from "../src/shared/webhooks/model.ts";
+import { build_test_host, type TestHost } from "./helpers/host.ts";
 
 let app: FastifyInstance;
+let host: TestHost | null = null;
 // The token every request but the sign-in tests carries.
 let token = "";
-const password = "a long enough password";
 
 afterEach(async () => {
-  await app?.close();
+  await host?.stop();
+  host = null;
 });
 
 // Sends one MCP request as a client speaking the 2025 protocol would, and gives back its result.
@@ -49,10 +50,17 @@ const fake_backups = {
 async function start(web_folder = "/nonexistent"): Promise<FastifyInstance> {
   const database = new DatabaseSync(":memory:");
   open_store(database);
-  const stages = create_stage_files({ folder: mkdtempSync(join(tmpdir(), "x-dev-stages-")) }).methods;
-  const sync = { storage: file_sync_storage({ file: join(mkdtempSync(join(tmpdir(), "x-dev-sync-")), "sync-peers.json"), back_up_before_replace: () => {} }), address: "https://dev.example.org/api/" };
-  app = await build_app({ database, declared: new Map([["root", hash_password(password)]]), web_folder, backups: fake_backups, stages, sync });
-  token = (await app.inject({ method: "POST", url: "/api/login", payload: { name: "root", password, device: "tests" } })).json().token;
+  const sync = create_sync_peer({
+    app: "x-dev",
+    engine: sync_engine,
+    database: () => database,
+    storage: file_sync_storage({ file: join(mkdtempSync(join(tmpdir(), "x-dev-sync-")), "sync-peers.json"), back_up_before_replace: () => {} }),
+    device_name: "X-Dev server",
+    addresses: () => ["https://dev.example.org/api/"],
+  });
+  host = await build_test_host({ web_folder, sync, backup_methods: fake_backups });
+  app = host.server;
+  token = host.admin_token;
   return app;
 }
 
@@ -84,10 +92,10 @@ describe("server", () => {
 
   it("answers the page's calls by name with JSON arguments", async () => {
     await start();
-    const write = await signed({ method: "POST", url: "/api/call/set_setting", payload: ["history.keep_days", 30] });
+    const write = await signed({ method: "POST", url: "/api/call/set_setting", payload: ["history_days", 30] });
     expect(write.statusCode).toBe(204);
     const read = await signed({ method: "POST", url: "/api/call/get_settings", payload: [] });
-    expect(read.json()).toMatchObject({ "history.keep_days": 30 });
+    expect(read.json()).toMatchObject({ "history_days": 30 });
   });
 
   it("takes a call whose argument is a large import file", async () => {
@@ -99,9 +107,9 @@ describe("server", () => {
 
   it("takes the arguments by name as a JSON object too", async () => {
     await start();
-    const write = await signed({ method: "POST", url: "/api/call/set_setting", payload: { value: 90, key: "history.keep_days" } });
+    const write = await signed({ method: "POST", url: "/api/call/set_setting", payload: { value: 90, key: "history_days" } });
     expect(write.statusCode).toBe(204);
-    expect((await signed({ method: "POST", url: "/api/call/get_settings", payload: {} })).json()).toMatchObject({ "history.keep_days": 90 });
+    expect((await signed({ method: "POST", url: "/api/call/get_settings", payload: {} })).json()).toMatchObject({ "history_days": 90 });
   });
 
   it("refuses arguments it cannot place and calls it does not know", async () => {
@@ -109,7 +117,7 @@ describe("server", () => {
     const unknown_name = await signed({ method: "POST", url: "/api/call/get_settings", payload: { not: "an argument" } });
     expect(unknown_name.statusCode).toBe(400);
     expect(unknown_name.body).toBe("unknown argument not");
-    expect((await signed({ method: "POST", url: "/api/call/set_setting", payload: { key: "history.keep_days" } })).statusCode).toBe(400);
+    expect((await signed({ method: "POST", url: "/api/call/set_setting", payload: { key: "history_days" } })).statusCode).toBe(400);
     expect((await signed({ method: "POST", url: "/api/call/drop_everything", payload: [] })).statusCode).toBeGreaterThanOrEqual(400);
   });
 
@@ -118,14 +126,14 @@ describe("server", () => {
     const document = (await signed({ method: "GET", url: "/api/openapi.json" })).json() as { paths: Record<string, { post: { operationId: string; tags: string[] } }> };
     expect(document.paths["/api/call/get_item"]!.post).toMatchObject({ operationId: "get_item", tags: ["read"] });
     expect(document.paths["/api/call/save_item"]!.post.tags).toEqual(["change"]);
-    expect(Object.keys(document.paths)).toHaveLength(method_names.length + stages_method_names.length);
+    expect(Object.keys(document.paths)).toHaveLength(method_names.length + stages_method_names.length + webhook_method_names.length);
   });
 
   it("serves every call as an MCP tool", async () => {
     await start();
     const listed = await mcp("tools/list");
     const tools = listed.tools as { name: string; annotations: { readOnlyHint: boolean } }[];
-    expect(tools.map((tool) => tool.name).sort()).toEqual([...method_names, ...stages_method_names].sort());
+    expect(tools.map((tool) => tool.name).sort()).toEqual([...method_names, ...stages_method_names, ...webhook_method_names].sort());
     expect(tools.find((tool) => tool.name === "list_items")!.annotations.readOnlyHint).toBe(true);
     expect(tools.find((tool) => tool.name === "save_item")!.annotations.readOnlyHint).toBe(false);
 
@@ -150,12 +158,12 @@ describe("server", () => {
   it("lets an admin list and take the server's backups, and refuses unknown backup calls", async () => {
     await start();
 
-    expect((await app.inject({ method: "POST", url: "/api/backup/list_backups", payload: [] })).statusCode).toBe(401);
-    const listed = await signed({ method: "POST", url: "/api/backup/list_backups", payload: [] });
+    expect((await app.inject({ method: "POST", url: "/api/backups/list_backups", payload: [] })).statusCode).toBe(401);
+    const listed = await signed({ method: "POST", url: "/api/backups/list_backups", payload: [] });
     expect(listed.json()).toEqual([taken]);
-    expect((await signed({ method: "POST", url: "/api/backup/create_backup", payload: [] })).json()).toEqual(taken);
+    expect((await signed({ method: "POST", url: "/api/backups/create_backup", payload: [] })).json()).toEqual(taken);
     expect(fake_backups.create_backup).toHaveBeenCalled();
-    expect((await signed({ method: "POST", url: "/api/backup/drop_everything", payload: [] })).statusCode).toBe(404);
+    expect((await signed({ method: "POST", url: "/api/backups/drop_everything", payload: [] })).statusCode).toBe(404);
   });
 
   it("lets an admin read and add the stage files", async () => {

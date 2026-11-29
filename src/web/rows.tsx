@@ -3,10 +3,10 @@
 // ── Imports ──────────────────────────────────────────────────────────────────
 
 import type { ReactNode } from "react";
-import { confirm_dialog } from "@x-tech-laboratories/x-libs/web/react/dialog";
-import type { TableColumn } from "@x-tech-laboratories/x-libs/web/react/table";
+import { confirm_dialog } from "@x-tech-laboratories/x-app/web/react/dialog";
+import type { TableColumn } from "@x-tech-laboratories/x-app/web/react/table";
 
-import { HistoryButton } from "./history/HistoryView.tsx";
+import { HistoryButton } from "@x-tech-laboratories/x-app/app/web/item_history";
 
 // ── Deleting ─────────────────────────────────────────────────────────────────
 

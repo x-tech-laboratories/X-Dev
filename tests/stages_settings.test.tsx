@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import "@x-tech-laboratories/x-libs/web/react/test_stubs";
+import "@x-tech-laboratories/x-app/web/react/test_stubs";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -7,15 +7,15 @@ import { join } from "node:path";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { Client } from "@x-tech-laboratories/x-libs/electron/bridge";
-import { Dialogs } from "@x-tech-laboratories/x-libs/web/react/dialog";
-import { Toasts } from "@x-tech-laboratories/x-libs/web/react/toasts";
+import type { Client } from "@x-tech-laboratories/x-app/electron/bridge";
+import { Dialogs } from "@x-tech-laboratories/x-app/web/react/dialog";
+import { Toasts } from "@x-tech-laboratories/x-app/web/react/toasts";
 
 import { create_stage_files } from "../src/server/stage_files.ts";
 import type { StagesMethods } from "../src/shared/stages/model.ts";
 import { setting_defaults, type DevMethods } from "../src/shared/store.ts";
-import { set_page_api } from "../src/web/api.ts";
-import { SettingsView } from "../src/web/settings/SettingsView.tsx";
+import { set_dev_page as set_page_api } from "./helpers/page.tsx";
+import { DevSettings as SettingsView } from "./helpers/page.tsx";
 
 afterEach(cleanup);
 

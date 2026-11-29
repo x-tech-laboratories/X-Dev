@@ -2,7 +2,7 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import type { Tone } from "@x-tech-laboratories/x-libs/web/react/badges";
+import type { Tone } from "@x-tech-laboratories/x-app/web/react/badges";
 
 import type { RunState } from "../../shared/runs/model.ts";
 import { done, type Stage } from "../../shared/stages/model.ts";

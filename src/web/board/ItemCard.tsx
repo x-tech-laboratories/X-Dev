@@ -6,14 +6,14 @@
 // ── Imports ──────────────────────────────────────────────────────────────────
 
 import { useState } from "react";
-import { Badge, StatusPill, type Tone } from "@x-tech-laboratories/x-libs/web/react/badges";
-import { confirm_dialog, Dialog } from "@x-tech-laboratories/x-libs/web/react/dialog";
-import { FormRow } from "@x-tech-laboratories/x-libs/web/react/layout";
-import { MenuButton } from "@x-tech-laboratories/x-libs/web/react/menu_button";
-import type { MenuItem } from "@x-tech-laboratories/x-libs/web/react/menus";
-import { ComboField } from "@x-tech-laboratories/x-libs/web/react/suggestions";
-import { Age } from "@x-tech-laboratories/x-libs/web/react/time";
-import { cx } from "@x-tech-laboratories/x-libs/web/dom";
+import { Badge, StatusPill, type Tone } from "@x-tech-laboratories/x-app/web/react/badges";
+import { confirm_dialog, Dialog } from "@x-tech-laboratories/x-app/web/react/dialog";
+import { FormRow } from "@x-tech-laboratories/x-app/web/react/layout";
+import { MenuButton } from "@x-tech-laboratories/x-app/web/react/menu_button";
+import type { MenuItem } from "@x-tech-laboratories/x-app/web/react/menus";
+import { ComboField } from "@x-tech-laboratories/x-app/web/react/suggestions";
+import { Age } from "@x-tech-laboratories/x-app/web/react/time";
+import { cx } from "@x-tech-laboratories/x-app/web/dom";
 
 import { read_pull_request, type CheckBucket, type PullRequest } from "../../shared/items/github.ts";
 import { proposed, type Item } from "../../shared/items/model.ts";

@@ -6,18 +6,17 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { FastifyInstance } from "fastify";
 
-import { hash_password } from "@x-tech-laboratories/x-libs/server/passwords";
 
-import { build_app } from "../src/server/app.ts";
 import { create_github_sync } from "../src/server/github_sync.ts";
-import { create_github_webhooks, create_webhook_sync, items_named } from "../src/server/github_webhooks.ts";
-import { is_admin_tool, mcp_api } from "../src/server/mcp_calls.ts";
+import { create_github_webhooks, create_webhook_sync, items_named, payload_url_of } from "../src/server/github_webhooks.ts";
+import { app as dev_app } from "../src/app.ts";
+import { build_test_host, type TestHost } from "./helpers/host.ts";
 import { create_stage_files } from "../src/server/stage_files.ts";
 import { set_item_github } from "../src/shared/items/github.ts";
 import { bind_methods, open_store } from "../src/shared/store.ts";
-import { delivery_id_of, payload_url_of, read_public_url, read_targets, targets_of, type WebhookTargets } from "../src/shared/webhooks/model.ts";
+import { read_public_url } from "@x-tech-laboratories/x-app/server/github_webhook";
+import { delivery_id_of, read_targets, targets_of, type WebhookTargets } from "../src/shared/webhooks/model.ts";
 import { list_deliveries, record_delivery } from "../src/shared/webhooks/store.ts";
 
 const fake_gh = join(import.meta.dirname, "fixtures", "fake_gh.mjs");
@@ -318,22 +317,17 @@ describe("syncing what a delivery named", () => {
 });
 
 describe("the endpoint", () => {
-  let app: FastifyInstance | undefined;
+  let host: TestHost | undefined;
   afterEach(async () => {
-    await app?.close();
-    app = undefined;
+    await host?.stop();
+    host = undefined;
   });
 
   async function start() {
     const { webhooks, on_targets } = setup();
-    const database = new DatabaseSync(":memory:");
-    open_store(database);
     const stages = create_stage_files({ folder: mkdtempSync(join(tmpdir(), "x-dev-stages-")) }).methods;
-    const backups = { list_backups: async () => [], create_backup: async () => ({ name: "", taken_at: "", is_automatic: false, size_bytes: 0 }), restore_backup: async () => undefined, remove_backup: async () => undefined, get_backup_schedule: () => ({ automatic: true, to_keep: 14 }), set_backup_schedule: () => undefined };
-    const password = "a long enough password";
-    app = await build_app({ database, declared: new Map([["root", hash_password(password)]]), web_folder: "/nonexistent", backups, stages, webhooks });
-    const token = (await app.inject({ method: "POST", url: "/api/login", payload: { name: "root", password, device: "tests" } })).json<{ token: string }>().token;
-    return { app, webhooks, on_targets, token };
+    host = await build_test_host({ tables: { stages: { methods: stages }, github_webhook: { methods: webhooks.methods } }, own: webhooks });
+    return { app: host.server, webhooks, on_targets, token: host.admin_token };
   }
 
   it("takes GitHub's deliveries without a session, judged by their signature over the raw body", async () => {
@@ -361,15 +355,15 @@ describe("the endpoint", () => {
     expect(created.body).not.toMatch(/[0-9a-f]{64}/);
     const shown = await app.inject({ method: "POST", url: "/api/github_webhook/show_github_webhook_setup", payload: [], headers: { authorization: `Bearer ${token}` } });
     expect(shown.json<{ secret: string }>().secret).toMatch(/^[0-9a-f]{64}$/);
-    expect((await app.inject({ method: "GET", url: "/api/abilities", headers: { authorization: `Bearer ${token}` } })).json()).toMatchObject({ webhooks: true });
+    expect((await app.inject({ method: "POST", url: "/api/host/get_host_abilities", payload: [], headers: { authorization: `Bearer ${token}` } })).json()).toMatchObject({ tables: expect.arrayContaining(["github_webhook"]) });
     const openapi = (await app.inject({ method: "GET", url: "/api/openapi.json", headers: { authorization: `Bearer ${token}` } })).body;
     expect(openapi).toContain("/api/github_webhook/register_github_webhook");
   });
 
-  it("offers the webhook calls as MCP tools for an admin only where the host takes deliveries", () => {
-    expect("show_github_webhook_setup" in mcp_api(false, true)).toBe(true);
-    expect("show_github_webhook_setup" in mcp_api(true)).toBe(false);
-    expect(is_admin_tool("get_github_webhook")).toBe(true);
-    expect(is_admin_tool("list_items")).toBe(false);
+  it("offers the webhook calls as MCP tools for an admin, on the server and the daemon alike", () => {
+    expect(dev_app.table_of_call("show_github_webhook_setup", "server")).toBe("github_webhook");
+    expect(dev_app.table_of_call("show_github_webhook_setup", "desktop")).toBe("github_webhook");
+    expect(dev_app.host_tables.github_webhook!.network).toBeUndefined();
+    expect(dev_app.table_of_call("list_items", "server")).toBeNull();
   });
 });

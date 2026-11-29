@@ -7,10 +7,10 @@
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 
-import { run_program } from "@x-tech-laboratories/x-libs/agent/programs";
-import type { SqlDatabase } from "@x-tech-laboratories/x-libs/sql";
+import type { SqlDatabase } from "@x-tech-laboratories/x-app/sql";
 
-import { parse_unified_diff, type DiffFileStatus } from "../shared/diff/parse.ts";
+import { git, read_numstat, read_raw_changes, sum_numstat, untracked_files, type RawChange } from "@x-tech-laboratories/x-app/agent/git";
+import { parse_unified_diff } from "@x-tech-laboratories/x-app/diff_rows";
 import type { Item } from "../shared/items/model.ts";
 import type { ChangedFile, ChangeScope, ChangeSet, FileChange, LineCounts } from "../shared/runs/runner.ts";
 
@@ -24,12 +24,6 @@ const whole_file_context = 1_000_000;
 
 // The fingerprint of a file the change removed.
 export const deleted_fingerprint = "deleted";
-
-async function git(args: string[], cwd: string, allowed_exit_codes = [0]): Promise<string> {
-  const result = await run_program(["git", ...args], { cwd, stdout: "keep", stderr: "keep" });
-  if (!allowed_exit_codes.includes(result.exit_code)) throw new Error(`git ${args[0]} failed: ${result.stderr.trim() || `exit ${result.exit_code}`}`);
-  return result.stdout;
-}
 
 // The diff cut at the last whole file within the limit, and whether it was cut.
 export function within_limit(text: string, limit = diff_limit_in_characters): { text: string; truncated: boolean } {
@@ -46,71 +40,8 @@ export function worktree_of(item: Pick<Item, "repository" | "branch">, repositor
   return existsSync(worktree) ? worktree : "";
 }
 
-// The lines git's numstat output counts as added and removed, binary files left out.
-export function sum_numstat(text: string): Pick<LineCounts, "additions" | "deletions"> {
-  let additions = 0;
-  let deletions = 0;
-  for (const line of text.split("\n")) {
-    const [added, removed] = line.split("\t");
-    if (!added || added === "-") continue;
-    additions += Number(added) || 0;
-    deletions += Number(removed) || 0;
-  }
-  return { additions, deletions };
-}
-
-// ── Reading git's lists ──────────────────────────────────────────────────────
-
-const status_letters: Record<string, DiffFileStatus> = { A: "added", D: "removed", R: "renamed", C: "added", M: "changed", T: "changed" };
-
-interface RawChange {
-  path: string;
-  old_path: string;
-  status: DiffFileStatus;
-  // The blob of the new side, all zeros when it is the worktree's own file.
-  blob: string;
-}
-
+// A blob of all zeros is the worktree's own file, which git has not stored.
 const no_blob = /^0+$/;
-
-// `git diff --raw -z` output read into changes; a rename names its old path first.
-export function read_raw(text: string): RawChange[] {
-  const parts = text.split("\0");
-  const changes: RawChange[] = [];
-  for (let index = 0; index < parts.length - 1; ) {
-    const fields = parts[index]!.replace(/^:/, "").split(" ");
-    const letter = fields[4]?.[0] ?? "M";
-    const blob = fields[3] ?? "";
-    if (letter === "R" || letter === "C") {
-      changes.push({ old_path: parts[index + 1]!, path: parts[index + 2]!, status: status_letters[letter]!, blob });
-      index += 3;
-    } else {
-      changes.push({ old_path: parts[index + 1]!, path: parts[index + 1]!, status: status_letters[letter] ?? "changed", blob });
-      index += 2;
-    }
-  }
-  return changes;
-}
-
-// `git diff --numstat -z` output as each path's added and removed lines, null for a binary file.
-export function read_numstat(text: string): Map<string, { additions: number; deletions: number } | null> {
-  const parts = text.split("\0");
-  const counts = new Map<string, { additions: number; deletions: number } | null>();
-  for (let index = 0; index < parts.length - 1; ) {
-    const [added, removed, path] = parts[index]!.split("\t");
-    const binary = added === "-";
-    const value = binary ? null : { additions: Number(added) || 0, deletions: Number(removed) || 0 };
-    // A rename leaves the path empty and names the old and new paths after it.
-    if (path === "") {
-      counts.set(parts[index + 2]!, value);
-      index += 3;
-    } else {
-      counts.set(path!, value);
-      index += 1;
-    }
-  }
-  return counts;
-}
 
 // ── Changes ──────────────────────────────────────────────────────────────────
 
@@ -165,11 +96,7 @@ async function fingerprints(worktree: string, changes: RawChange[]): Promise<Map
 
 // Files git does not track yet, which a diff against a commit leaves out.
 async function untracked(worktree: string): Promise<RawChange[]> {
-  const text = await git(["ls-files", "--others", "--exclude-standard", "-z"], worktree);
-  return text
-    .split("\0")
-    .filter(Boolean)
-    .map((path) => ({ path, old_path: path, status: "added" as const, blob: "0" }));
+  return (await untracked_files(worktree)).map((path) => ({ path, old_path: path, status: "added" as const, blob: "0" }));
 }
 
 function counted_lines(worktree: string, path: string): { additions: number; deletions: number } | null {
@@ -189,7 +116,7 @@ export async function read_changes(context: ChangeContext, scope: ChangeScope, r
   if ("problem" in where) return { base: "", run_id: where.run_id, files: [], problem: where.problem };
   const { worktree, base } = where;
   const [raw, numstat, fresh] = await Promise.all([git(["diff", "--raw", "--no-abbrev", "-z", "--find-renames", base], worktree), git(["diff", "--numstat", "-z", "--find-renames", base], worktree), untracked(worktree)]);
-  const changes = [...read_raw(raw), ...fresh];
+  const changes = [...read_raw_changes(raw), ...fresh];
   const counts = read_numstat(numstat);
   const prints = await fingerprints(worktree, changes);
   const files: ChangedFile[] = changes.map((change) => {
@@ -247,7 +174,7 @@ export async function read_run_changes(database: SqlDatabase, run_ids: string[],
     ]);
     if (numstat === null) continue;
     const reviewed = JSON.parse(row.reviewed) as Record<string, string>;
-    const files = read_raw(raw);
+    const files = read_raw_changes(raw);
     const marked = files.filter((file) => reviewed[file.path] === (file.status === "removed" ? deleted_fingerprint : file.blob)).length;
     counted[run_id] = { ...sum_numstat(numstat), files: files.length, reviewed: marked };
   }

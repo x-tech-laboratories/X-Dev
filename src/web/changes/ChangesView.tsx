@@ -6,16 +6,16 @@
 // ── Imports ──────────────────────────────────────────────────────────────────
 
 import { useEffect, useState } from "react";
-import { Segmented } from "@x-tech-laboratories/x-libs/web/react/controls";
-import { confirm_dialog } from "@x-tech-laboratories/x-libs/web/react/dialog";
-import { Loaded, use_resource } from "@x-tech-laboratories/x-libs/web/react/states";
-import { Badge } from "@x-tech-laboratories/x-libs/web/react/badges";
+import { Segmented } from "@x-tech-laboratories/x-app/web/react/controls";
+import { confirm_dialog } from "@x-tech-laboratories/x-app/web/react/dialog";
+import { Loaded, use_resource } from "@x-tech-laboratories/x-app/web/react/states";
+import { Badge } from "@x-tech-laboratories/x-app/web/react/badges";
 
 import type { Run } from "../../shared/runs/model.ts";
 import type { ChangedFile, ChangeScope } from "../../shared/runs/runner.ts";
 import { calls, data_watch, page, succeeds } from "../api.ts";
-import { Counts, FileContent, FileDiff, status_words, type DiffLayout } from "../diff/DiffView.tsx";
-import { FileTree, type TreeFile } from "../diff/FileTree.tsx";
+import { DiffCounts as Counts, diff_status_words as status_words, FileContent, FileDiff, type DiffLayout } from "@x-tech-laboratories/x-app/web/react/diff";
+import { FileTree, type TreeFile } from "@x-tech-laboratories/x-app/web/react/file_tree";
 
 // ── Window width ─────────────────────────────────────────────────────────────
 

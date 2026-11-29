@@ -8,8 +8,8 @@ import type { StageInput } from "../shared/stages/model.ts";
 // ── Shared rules ─────────────────────────────────────────────────────────────
 
 const standards = `For an X-Tech app, follow the Application Standard and the Design Guidelines
-(https://x-tech-laboratories.github.io/standards/application/ and /standards/design/), use X-Libs and Halon before
-writing code of your own, and check the X-Libs README's module table first.`;
+(https://x-tech-laboratories.github.io/standards/application/ and /standards/design/), use X-App and Halon before
+writing code of your own, and check the X-App README's module table first.`;
 
 const shared_rules = `## Rules every stage follows
 
@@ -42,7 +42,7 @@ function prompt(body: string): string {
 
 const read_only = ["Edit", "Write", "NotebookEdit"];
 
-const code_gates = ["report", "status", "worktree", "tests-kept", "tests-pass", "types-lint", "coverage", "commits", "secrets", "leftovers", "comments", "size", "x-libs", "dependencies"];
+const code_gates = ["report", "status", "worktree", "tests-kept", "tests-pass", "types-lint", "coverage", "commits", "secrets", "leftovers", "comments", "size", "x-app", "dependencies"];
 
 export const default_stages: StageInput[] = [
   {
@@ -71,7 +71,7 @@ You are the Triage stage. Read the issue and the code it touches; change nothing
   {
     id: "plan",
     label: "Plan",
-    description: "Turns the item into a design and task list, checks X-Libs for reuse and asks the user what only they can settle.",
+    description: "Turns the item into a design and task list, checks X-App for reuse and asks the user what only they can settle.",
     next: "specify",
     model: "fable",
     effort: "high",
@@ -87,9 +87,9 @@ You are the Plan stage. Read the code the item touches and write the plan; chang
 ${standards}
 
 1. Find the code to change and read only what the plan needs.
-2. Name what X-Libs and Halon already offer for the job, and plan to use it.
+2. Name what X-App and Halon already offer for the job, and plan to use it.
 3. Write the plan: the approach, the files, the tasks in order, the behaviour Specify must pin down as tests, and
-   anything another app could use that belongs in X-Libs.
+   anything another app could use that belongs in X-App.
 4. Record the decisions in the status sheet.
 
 Keep the plan short enough to read in a minute.`),
@@ -169,7 +169,7 @@ You are the Verify stage. Run the app the item changed and check the change work
   {
     id: "extract",
     label: "Extract",
-    description: "Moves what other apps could use into X-Libs or Halon, or adds it to X-Libs' TODO.",
+    description: "Moves what other apps could use into X-App or Halon, or adds it to X-App's TODO.",
     next: "docs",
     model: "opus",
     effort: "medium",
@@ -182,12 +182,12 @@ You are the Verify stage. Run the app the item changed and check the change work
     prompt: prompt(`
 You are the Extract stage. Look at the branch's diff against \`main\` for code another X-Tech app could use.
 
-1. Read the diff and the X-Libs README's module table (Halon's README for styling).
+1. Read the diff and the X-App README's module table (Halon's README for styling).
 2. If nothing is reusable, say so and move on.
-3. If something is, and small enough: port it to X-Libs in an X-Libs worktree with tests and a README row, push that
+3. If something is, and small enough: port it to X-App in an X-App worktree with tests and a README row, push that
    branch and open a pull request that names the item; if opening it is refused, report the pushed branch. Note that
-   the app should switch to it once X-Libs is released.
-4. If it is too big for now, add it to the next-round candidates in X-Libs' \`docs/TODO.md\` the same way.`),
+   the app should switch to it once X-App is released.
+4. If it is too big for now, add it to the next-round candidates in X-App's \`docs/TODO.md\` the same way.`),
   },
   {
     id: "docs",
@@ -232,7 +232,7 @@ Check:
 - Code: correct for the issue, the repository's idioms, readable (plain names, small pieces, no dead weight), tests
   for the new code, the coverage floor kept or raised.
 - Security: injection, unsafe input, leaked secrets, unchecked paths.
-- Reuse: nothing rebuilt that X-Libs or Halon already offers.
+- Reuse: nothing rebuilt that X-App or Halon already offers.
 - Docs: current, neither padded nor too terse, screenshots where screens changed.
 - UI: the Design Guidelines and the app's own conventions.
 

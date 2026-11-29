@@ -19,7 +19,7 @@ What it does so far:
   the toolbar (Add Item, search, the repository filter, Show finished items, Group by repository) and the inbox of
   proposals above them, and the filters stay when switching. The list is a table of each item's title, kind,
   repository, issue and stage, with edit, history, close or reopen and delete on each row, grouped under a heading
-  per repository when asked. The board is a kanban board on X-Libs' `Board` with a column for each stage and a card
+  per repository when asked. The board is a kanban board on X-App's `Board` with a column for each stage and a card
   for each open item in the column of the stage it is at. The card shows the latest run of that stage: its state, the first line of its report
   or what failed, its model, the lines it changed, its cost, its age and its gates, a waiting run's question with its
   choices, the item's pull request and checks, and, once it has runs, a dot for each stage the item went through. Clicking a card or pressing Enter on it opens the
@@ -60,8 +60,8 @@ What it does so far:
 - **Gates:** once a run hands in its report, X-Dev checks the change itself, by the gates the stage file names: the
   report and status sheet, the main checkout left alone, only allowed paths changed, Specify's tests failing first and
   kept after, tests, types and lint, the coverage floor, Conventional Commits and their trailer, no secrets, no
-  leftovers, one-line comments, file size, libraries X-Libs wraps, and new dependencies' licences. The checks every
-  X-app shares (commits, secrets, leftovers, comments, coverage, X-Libs imports, dependencies) are X-Libs' change checks;
+  leftovers, one-line comments, file size, libraries X-App wraps, and new dependencies' licences. The checks every
+  X-app shares (commits, secrets, leftovers, comments, coverage, X-App imports, dependencies) are X-App's change checks;
   the rest are X-Dev's own. A failed gate holds the item until the stage runs again or you pass the gate over with a
   reason, which the next stage reads.
 - **Repositories:** a page of the repositories X-Dev works on, each with its checkout on this computer and its open
@@ -83,7 +83,7 @@ What it does so far:
 ## Running it
 
 ```sh
-nix-shell                 # Node 24 and an Electron that runs on NixOS
+nix-shell nix/shell.nix   # Node 24 and an Electron that runs on NixOS
 npm install
 npm run hash-password -- admin password.hash  # an admin in password.hash, which the dev server reads
 npm run dev:server        # the server on http://127.0.0.1:7760, with the data in dev-data/
@@ -92,9 +92,12 @@ npm run dev               # the desktop app, with its profile in dev-data/deskto
 ```
 
 `npm run build` type-checks and builds the page into `out/web`; `npm start` serves it. `npm run build:desktop` builds
-the desktop app into `out/`, and `npm run build:android` builds the phone's page and copies it into `android/`
-(build the app itself in `nix develop .#android` with `cd android && ./gradlew assembleDebug`; CI builds the same debug
-package on every pull request). The phone keeps no data of its own: it works on the daemon it connects to.
+the desktop app into `out/`, `npm run dist` packs its AppImage and Flatpak bundle, and `npm run build:android` builds
+the phone's page and makes or updates the Capacitor project in `android/` through X-App's `x-app-android` (build the
+app itself in `nix develop ./nix#android`). The phone keeps no data of its own: it works on the daemon it connects to.
+
+Every push to `main` is published as the latest GitHub release, `v<version>.<run>`, with the APK, the AppImage and the
+Flatpak bundle, which Obtainium follows.
 
 ## Configuration
 
@@ -187,7 +190,7 @@ npx x-dev-check --base origin/main commits secrets leftovers
 npx x-dev-check --working-tree      # uncommitted and untracked files count too
 ```
 
-It is X-Libs' `x-libs-check` with X-Dev's own gates added, so it takes the same options and the same `"x-libs-check"`
+It is X-App's `x-app-check` with X-Dev's own gates added, so it takes the same options and the same `"x-app-check"`
 settings in `package.json`. It prints each gate's result and findings and exits with 1 when any fails, or 2 when a
 gate is not known. X-Dev's own CI runs it on every pull
 request. A gate that cannot check a repository, such as `tests-pass` where there is no vitest, says so as not checked
@@ -206,8 +209,8 @@ A tray icon shows how many items are open and brings the window back; **Quit com
 daemon's log is `~/.local/state/x-dev/daemon.log`.
 
 The daemon tells you, through desktop notifications, when a run finishes, fails, asks questions or makes proposals,
-and when the checks on an item's pull request finish; clicking one opens the item. **Settings → Notifications** turns
-each kind on or off for this computer. A window connected to another computer's daemon shows that daemon's notices
+and when the checks on an item's pull request finish; clicking one opens the item. **Settings → This device → Desktop
+app** turns each kind on or off for this computer, and the Android app's **Settings → Notifications** for the phone. A window connected to another computer's daemon shows that daemon's notices
 itself, by the same switches. The Android app shows them while it is open or in the background, since a phone has no
 daemon of its own; once Android has closed it, nothing arrives until it opens again. A browser shows none.
 
@@ -236,7 +239,7 @@ its worktree and session; a copy that synced the run says so when asked.
 
 ## Signing in
 
-A browser signs in with a name and password, the X-Libs accounts every X-app shares. Unless "Keep me signed in" is
+A browser signs in with a name and password, the X-App accounts every X-app shares. Unless "Keep me signed in" is
 ticked, the session ends when the browser closes; ticked, it lasts until it is signed out from **Your account**. There
 each user changes their password, turns on a second factor, sees where they are signed in and makes tokens; an admin
 adds users on **Users**.
@@ -327,16 +330,17 @@ services.x-dev = {
 
 ```
 src/
-  server/    Fastify app and main.ts, and the calls it shares with the daemon
-  daemon/    the desktop app's daemon: its database, the page's calls, sync, backups and MCP, on a Unix socket
-  main/      Electron main process: the window, the tray icon and the login entry, passing calls to the daemon
-  preload/   the desktop page's bridge
-  web/       the React page, one folder per feature, and hosts/ for web, desktop and Android
-  shared/    the store every host runs, one folder per feature, and the bridge's method tables
+  app.ts     X-Dev as X-App's define_app: its ports, files, features and host tables
+  server/    main.ts, the services beside the calls (stages, runner, GitHub sync, webhooks, notices) and the runner
+  daemon/    main.ts, the desktop daemon as X-App's base app runs it with the same services
+  main/      main.ts on X-App's run_desktop, and the tray's own rows
+  preload/   the desktop page's bridge, on X-App's run_preload
+  web/       the page's views, one folder per feature, and pages.tsx for X-App's base page
+  shared/    the store every host runs, one folder per feature
+config/      the tsconfig, Vite, electron-vite, Vitest and electron-builder configs, on X-App's presets
 tests/       one *.test.ts per behaviour
 docs/        design.md and architecture.md
-android/     the Capacitor project
-nix/         package.nix, desktop-package.nix, module.nix
+nix/         the flake on X-App's Nix lib: app.nix, flake.nix, module.nix and shell.nix
 ```
 
 ## License

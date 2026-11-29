@@ -96,7 +96,7 @@ function outcomes(results: GateResult[]): Record<string, string> {
   return Object.fromEntries(results.map((result) => [result.gate, result.outcome]));
 }
 
-const every_change_gate = ["commits", "secrets", "leftovers", "comments", "coverage", "x-libs", "dependencies", "size", "scope", "tests-kept"];
+const every_change_gate = ["commits", "secrets", "leftovers", "comments", "coverage", "x-app", "dependencies", "size", "scope", "tests-kept"];
 
 describe("running the gates on a real repository", () => {
   it("passes a clean change on each gate, naming a new dependency for Review", async () => {
@@ -107,7 +107,7 @@ describe("running the gates on a real repository", () => {
     git("commit", "-q", "-m", "feat: add next\n\nAssisted-by: Claude Code");
 
     const results = await run_gates(every_change_gate, { worktree: folder, base, repository: "x-tech-laboratories/X-Dev", paths: [], specified_tests: [] });
-    expect(outcomes(results)).toEqual({ commits: "passed", secrets: "passed", leftovers: "passed", comments: "passed", coverage: "passed", "x-libs": "passed", dependencies: "warning", size: "passed", scope: "passed", "tests-kept": "passed" });
+    expect(outcomes(results)).toEqual({ commits: "passed", secrets: "passed", leftovers: "passed", comments: "passed", coverage: "passed", "x-app": "passed", dependencies: "warning", size: "passed", scope: "passed", "tests-kept": "passed" });
     expect(results.find((result) => result.gate === "dependencies")!.findings).toEqual(["yaml is new, licensed ISC"]);
   });
 
@@ -124,7 +124,7 @@ describe("running the gates on a real repository", () => {
     writeFileSync(join(folder, "long.ts"), "const line = 1;\n".repeat(600));
 
     const results = await run_gates(every_change_gate, { worktree: folder, base, repository: "x-tech-laboratories/X-Dev", paths: ["tests/**"], specified_tests: [], report: `the key is ${token}` });
-    expect(outcomes(results)).toEqual({ commits: "failed", secrets: "failed", leftovers: "failed", comments: "failed", coverage: "failed", "x-libs": "failed", dependencies: "failed", size: "warning", scope: "failed", "tests-kept": "failed" });
+    expect(outcomes(results)).toEqual({ commits: "failed", secrets: "failed", leftovers: "failed", comments: "failed", coverage: "failed", "x-app": "failed", dependencies: "failed", size: "warning", scope: "failed", "tests-kept": "failed" });
     const findings = Object.fromEntries(results.map((result) => [result.gate, result.findings]));
     const short = git("rev-parse", "--short=7", "HEAD");
     expect(findings.commits).toEqual([`${short}'s subject is not a Conventional Commit`, `${short} has no Assisted-by trailer`]);
@@ -132,28 +132,28 @@ describe("running the gates on a real repository", () => {
     expect(findings.leftovers).toEqual(["a.ts:2 logs to the console"]);
     expect(findings.comments).toEqual(["a.ts:4 has a comment 2 lines long"]);
     expect(findings.coverage).toEqual(["the lines floor went from 60 to 50"]);
-    expect(findings["x-libs"]).toEqual(["a.ts:3 imports drizzle-orm, which X-Libs wraps; import it from X-Libs"]);
+    expect(findings["x-app"]).toEqual(["a.ts:3 imports drizzle-orm, which X-App wraps; import it from X-App"]);
     expect(findings.dependencies).toEqual(["shady is new, licensed SSPL-1.0, which is not among the allowed licences"]);
     expect(findings.size).toEqual(["long.ts is 601 lines long, over 500"]);
     expect(findings["tests-kept"]).toEqual(["tests/a.test.ts:1 skips or focuses a test"]);
   });
 
-  it("allows only listed licences, the trailer only in the organisation, and wrapped imports only in X-Libs itself", async () => {
+  it("allows only listed licences, the trailer only in the organisation, and wrapped imports only in X-App itself", async () => {
     const { folder, base, git } = make_project();
     writeFileSync(join(folder, "b.ts"), 'import { eq } from "drizzle-orm";\n');
     add_dependency(folder, "odd", "WTFPL");
     git("add", ".");
     git("commit", "-q", "-m", "feat: use eq\n\nAssisted-by: Claude Code");
     const short = git("rev-parse", "--short=7", "HEAD");
-    const run = (repository: string) => run_gates(["commits", "x-libs", "dependencies"], { worktree: folder, base, repository, paths: [], specified_tests: [] });
+    const run = (repository: string) => run_gates(["commits", "x-app", "dependencies"], { worktree: folder, base, repository, paths: [], specified_tests: [] });
 
-    const elsewhere = await run("someone/x-libs");
+    const elsewhere = await run("someone/x-app");
     expect(elsewhere.map((result) => [result.gate, result.outcome, result.findings[0]])).toEqual([
       ["commits", "failed", `${short} has an Assisted-by trailer, which only x-tech-laboratories repositories carry`],
-      ["x-libs", "failed", "b.ts:1 imports drizzle-orm, which X-Libs wraps; import it from X-Libs"],
+      ["x-app", "failed", "b.ts:1 imports drizzle-orm, which X-App wraps; import it from X-App"],
       ["dependencies", "failed", "odd is new, licensed WTFPL, which is not among the allowed licences"],
     ]);
-    expect(outcomes(await run("X-Tech-Laboratories/x-libs"))).toEqual({ commits: "passed", "x-libs": "passed", dependencies: "failed" });
+    expect(outcomes(await run("X-Tech-Laboratories/x-app"))).toEqual({ commits: "passed", "x-app": "passed", dependencies: "failed" });
   });
 
   it("runs the gates named, skipping what this repository cannot check and naming unknown gates", async () => {

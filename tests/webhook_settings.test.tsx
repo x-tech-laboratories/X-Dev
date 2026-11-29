@@ -1,16 +1,16 @@
 // @vitest-environment jsdom
-import "@x-tech-laboratories/x-libs/web/react/test_stubs";
+import "@x-tech-laboratories/x-app/web/react/test_stubs";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { Client } from "@x-tech-laboratories/x-libs/electron/bridge";
-import { Dialogs } from "@x-tech-laboratories/x-libs/web/react/dialog";
+import type { Client } from "@x-tech-laboratories/x-app/electron/bridge";
+import { Dialogs } from "@x-tech-laboratories/x-app/web/react/dialog";
 
 import type { RunnerMethods } from "../src/shared/runs/runner.ts";
 import { setting_defaults, type DevMethods } from "../src/shared/store.ts";
 import type { WebhookMethods, WebhookStatus } from "../src/shared/webhooks/model.ts";
-import { set_page_api } from "../src/web/api.ts";
-import { SettingsView } from "../src/web/settings/SettingsView.tsx";
+import { set_dev_page as set_page_api } from "./helpers/page.tsx";
+import { DevSettings as SettingsView } from "./helpers/page.tsx";
 
 afterEach(cleanup);
 

@@ -1,8 +1,8 @@
 import { DatabaseSync } from "node:sqlite";
 
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { prune_history } from "../src/shared/history/store.ts";
+import { read_setting, write_setting } from "@x-tech-laboratories/x-app/settings";
 import { bind_methods, open_store, sync_engine } from "../src/shared/store.ts";
 
 function open_methods() {
@@ -57,12 +57,34 @@ describe("history", () => {
   });
 
   it("prunes versions older than the days kept, keeping each item's newest", () => {
-    const { database, store } = open_methods();
+    const { store } = open_methods();
     const id = store.save_item(item);
     store.save_item({ ...item, id, title: "Swimlane board" });
-    store.set_setting("history.keep_days", 30);
+    store.set_setting("history_days", 30);
 
-    prune_history(database, Date.now() + 60 * 24 * 60 * 60 * 1000);
+    // Old versions go at most once a day, on the first write after.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(Date.now() + 60 * 24 * 60 * 60 * 1000);
+    store.save_item({ title: "Another", repository: item.repository });
     expect(store.list_item_history("item", id).map((version) => version.item_name)).toEqual(["Swimlane board"]);
   });
+
+  it("moves the days an older X-Dev kept into the base app's setting once", () => {
+    const database = new DatabaseSync(":memory:");
+    open_store(database);
+    write_setting(database, "history.keep_days", 45);
+
+    open_store(database);
+    expect(read_setting(database, "history_days")).toBe(45);
+    expect(read_setting(database, "history.keep_days")).toBeUndefined();
+  });
+
+  it("keeps changes for 180 days unless set", () => {
+    const { store } = open_methods();
+    expect(store.get_settings().history_days).toBe(180);
+  });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
