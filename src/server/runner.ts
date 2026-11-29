@@ -15,7 +15,8 @@ import { answers_input, branch_name_of, build_run_input, needs_input, parse_repo
 import { read_runner_settings, type ItemDraft, type RunnerMethods, type RunnerSettings, type StartOptions } from "../shared/runs/runner.ts";
 import { add_run_tokens, finish_run, find_run, insert_run, latest_report, runs_in_state, set_item_fields, update_run } from "../shared/runs/store.ts";
 import { read_changes, read_file_change, read_run_changes, revert_file, worktree_of } from "./item_diff.ts";
-import { list_worktree_files, read_worktree_file } from "./worktree_files.ts";
+import { add_worktree, git as run_git } from "@x-tech-laboratories/x-app/agent/git";
+import { list_worktree_files, read_worktree_file } from "@x-tech-laboratories/x-app/agent/worktree_files";
 import { checkout_state, run_gates } from "./gates.ts";
 import { done, type Stage, type StagesMethods } from "../shared/stages/model.ts";
 import { find_or_open_issue, github_account, github_sign_out, start_github_sign_in } from "./github.ts";
@@ -58,32 +59,12 @@ export interface Runner {
 
 // ── Git ──────────────────────────────────────────────────────────────────────
 
-async function git(args: string[], cwd: string): Promise<string> {
-  const result = await run_program(["git", ...args], { cwd, stdout: "keep", stderr: "keep" });
-  if (result.exit_code !== 0) throw new Error(`git ${args[0]} failed: ${result.stderr.trim() || `exit ${result.exit_code}`}`);
-  return result.stdout.trim();
-}
-
-async function default_branch(repository_folder: string): Promise<string> {
-  try {
-    return await git(["symbolic-ref", "--short", "refs/remotes/origin/HEAD"], repository_folder);
-  } catch {
-    return "HEAD";
-  }
-}
+// Git's answer with its trailing newline cut, as the runner reads it.
+const git = async (args: string[], cwd: string): Promise<string> => (await run_git(args, cwd)).trim();
 
 // The item's worktree, made on its own branch from the latest default branch the first time.
-async function ensure_worktree(repository_folder: string, branch: string): Promise<string> {
-  const worktree = join(repository_folder, ".claude", "worktrees", branch.replace(/^worktree-/, ""));
-  if (existsSync(worktree)) return worktree;
-  await git(["fetch", "--quiet", "origin"], repository_folder).catch(() => undefined);
-  const has_branch = await git(["rev-parse", "--verify", "--quiet", `refs/heads/${branch}`], repository_folder).then(
-    () => true,
-    () => false,
-  );
-  if (has_branch) await git(["worktree", "add", worktree, branch], repository_folder);
-  else await git(["worktree", "add", "-b", branch, worktree, await default_branch(repository_folder)], repository_folder);
-  return worktree;
+function ensure_worktree(repository_folder: string, branch: string): Promise<string> {
+  return add_worktree(repository_folder, { path: join(repository_folder, ".claude", "worktrees", branch.replace(/^worktree-/, "")), branch });
 }
 
 // ── Runner ───────────────────────────────────────────────────────────────────

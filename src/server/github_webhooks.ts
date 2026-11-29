@@ -5,32 +5,21 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { randomBytes } from "node:crypto";
-import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import type { IncomingHttpHeaders } from "node:http";
 import { dirname } from "node:path";
 
 import { and, eq, isNotNull, isNull, ne, sql } from "@x-tech-laboratories/x-app/drizzle";
-import { AddressLockout, Debouncer, is_signed, parse_payload, type WebhookAnswer } from "@x-tech-laboratories/x-app/server/forge_webhook";
+import { create_secret_file } from "@x-tech-laboratories/x-app/server/config";
+import { Debouncer, type WebhookAnswer } from "@x-tech-laboratories/x-app/server/forge_webhook";
+import { create_github_receiver, payload_url_of as payload_url_at, read_public_url } from "@x-tech-laboratories/x-app/server/github_webhook";
 import type { SqlDatabase } from "@x-tech-laboratories/x-app/sql";
 
 import { drizzle_of } from "../shared/feature.ts";
 import { read_pull_request } from "../shared/items/github.ts";
 import { proposed } from "../shared/items/model.ts";
 import { items } from "../shared/items/schema.ts";
-import {
-  delivery_id_of,
-  heard_minutes,
-  is_repository_name,
-  payload_url_of,
-  read_public_url,
-  targets_of,
-  webhook_content_type,
-  webhook_events,
-  type WebhookMethods,
-  type WebhookStatus,
-  type WebhookTargets,
-} from "../shared/webhooks/model.ts";
+import { heard_minutes, is_repository_name, webhook_content_type, webhook_events, webhook_path, type WebhookMethods, type WebhookStatus, type WebhookTargets } from "../shared/webhooks/model.ts";
 import { list_deliveries, record_delivery } from "../shared/webhooks/store.ts";
 import type { SyncOptions } from "./github_sync.ts";
 import { register_hook } from "./github.ts";
@@ -67,14 +56,15 @@ interface WebhookSettings {
   secret_created_at: string;
 }
 
-const secret_bytes = 32;
 const deliveries_remembered = 1000;
+
+// The payload URL for a public address such as https://dev.example.org, or "" when none is given.
+export const payload_url_of = (public_url: string): string => payload_url_at(public_url, webhook_path);
 
 // ── Webhooks ─────────────────────────────────────────────────────────────────
 
 export function create_github_webhooks({ database, secret_file, settings_file, after_write, program, on_targets, now = () => new Date() }: GitHubWebhooksOptions): GitHubWebhooks {
-  const lockout = new AddressLockout();
-  // Delivery ids already taken, oldest first, so a replayed delivery is answered without a second sync.
+  // Delivery ids already taken by sync, oldest first, so a replayed delivery is answered without a second sync.
   const seen = new Set<string>();
   // The delivery each repository was last passed on for, by id or time, and whether the stored ones were read yet.
   const handled = new Map<string, string>();
@@ -128,33 +118,23 @@ export function create_github_webhooks({ database, secret_file, settings_file, a
     for (const delivery of list_deliveries(database())) if (!handled.has(delivery.repository)) handled.set(delivery.repository, delivery.delivery_id || delivery.received_at);
   }
 
-  function receive(address: string, headers: IncomingHttpHeaders, body: Buffer): WebhookAnswer {
-    if (lockout.is_locked(address)) return { status: 429, body: { message: "Too many deliveries were not signed; try again later." } };
-    const secret = read_secret();
-    const signature = headers["x-hub-signature-256"];
-    // Only GitHub's own signature counts, never a bearer token or another forge's header.
-    if (secret === "" || typeof signature !== "string" || !is_signed({ "x-hub-signature-256": signature }, body, secret)) {
-      lockout.fail(address);
-      return { status: 401, body: { message: "The delivery is not signed with this X-Dev's webhook secret." } };
-    }
-    lockout.succeed(address);
-
-    const header = headers["x-github-event"];
-    const event = typeof header === "string" ? header.toLowerCase() : "";
-    const targets = event === "ping" || (webhook_events as readonly string[]).includes(event) ? targets_of(event, parse_payload(body, headers["content-type"])) : null;
-    if (targets === null) return { status: 204, body: { message: "" } };
-
-    read_stored();
-    const delivery_id = delivery_id_of(headers["x-github-delivery"]);
-    if (delivery_id && (seen.has(delivery_id) || handled.get(targets.repository) === delivery_id)) return { status: 200, body: { message: "Already received." } };
-    if (delivery_id) remember(delivery_id);
-    const received_at = now().toISOString();
-    record_delivery(database(), { repository: targets.repository, delivery_id, event, received_at, targets });
-    handled.set(targets.repository, delivery_id || received_at);
-    after_write();
-    if (event !== "ping") on_targets?.(targets);
-    return { status: 202, body: { message: event === "ping" ? "Pong." : "Received." } };
-  }
+  // Only GitHub's own signature counts, never a bearer token or another forge's header.
+  const receive: (address: string, headers: IncomingHttpHeaders, body: Buffer) => WebhookAnswer = create_github_receiver({
+    secret: read_secret,
+    events: webhook_events,
+    remembered: deliveries_remembered,
+    unsigned_text: "The delivery is not signed with this X-Dev's webhook secret.",
+    on_delivery: ({ delivery_id, event, targets }) => {
+      read_stored();
+      // One that already arrived here by sync from the host that took it is not taken again.
+      if (delivery_id && (seen.has(delivery_id) || handled.get(targets.repository) === delivery_id)) return;
+      const received_at = now().toISOString();
+      record_delivery(database(), { repository: targets.repository, delivery_id, event, received_at, targets });
+      handled.set(targets.repository, delivery_id || received_at);
+      after_write();
+      if (event !== "ping") on_targets?.(targets);
+    },
+  });
 
   function catch_up(): void {
     read_stored();
@@ -179,10 +159,7 @@ export function create_github_webhooks({ database, secret_file, settings_file, a
       return status();
     },
     create_github_webhook_secret: () => {
-      mkdirSync(dirname(secret_file), { recursive: true });
-      // Only this user may read the secret, even where the file was there before.
-      writeFileSync(secret_file, `${randomBytes(secret_bytes).toString("hex")}\n`, { mode: 0o600 });
-      chmodSync(secret_file, 0o600);
+      create_secret_file(secret_file);
       write_settings({ ...read_settings(), secret_created_at: now().toISOString() });
       return status();
     },

@@ -9,13 +9,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 
 import { create_github_sync } from "../src/server/github_sync.ts";
-import { create_github_webhooks, create_webhook_sync, items_named } from "../src/server/github_webhooks.ts";
+import { create_github_webhooks, create_webhook_sync, items_named, payload_url_of } from "../src/server/github_webhooks.ts";
 import { app as dev_app } from "../src/app.ts";
 import { build_test_host, type TestHost } from "./helpers/host.ts";
 import { create_stage_files } from "../src/server/stage_files.ts";
 import { set_item_github } from "../src/shared/items/github.ts";
 import { bind_methods, open_store } from "../src/shared/store.ts";
-import { delivery_id_of, payload_url_of, read_public_url, read_targets, targets_of, type WebhookTargets } from "../src/shared/webhooks/model.ts";
+import { read_public_url } from "@x-tech-laboratories/x-app/server/github_webhook";
+import { delivery_id_of, read_targets, targets_of, type WebhookTargets } from "../src/shared/webhooks/model.ts";
 import { list_deliveries, record_delivery } from "../src/shared/webhooks/store.ts";
 
 const fake_gh = join(import.meta.dirname, "fixtures", "fake_gh.mjs");
