@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { mcp_tools } from "@x-tech-laboratories/x-app/app/host_tables";
 import { create_local_mcp, type LocalMcp } from "@x-tech-laboratories/x-app/electron/mcp";
@@ -19,6 +19,9 @@ import { runner_api } from "../src/shared/runs/api.ts";
 import { stages_api } from "../src/shared/stages/api.ts";
 import { bind_methods, dev_api, is_read_only, open_store } from "../src/shared/store.ts";
 import { build_test_host, password, type TestHost } from "./helpers/host.ts";
+
+// Each test runs a real stand-in agent process, which takes longer while the whole suite runs at once.
+vi.setConfig({ testTimeout: 30_000 });
 
 const fake_claude = join(import.meta.dirname, "fixtures", "fake_claude.mjs");
 const fake_gh = join(import.meta.dirname, "fixtures", "fake_gh.mjs");
