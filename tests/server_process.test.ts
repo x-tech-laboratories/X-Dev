@@ -12,7 +12,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { hash_password } from "@x-tech-laboratories/x-app/server/passwords";
 
-import { free_port, temp_folder } from "./helpers/loopback.ts";
+import { free_port, temp_folder } from "@x-tech-laboratories/x-app/test_helpers";
 
 // ── Paths ────────────────────────────────────────────────────────────────────
 

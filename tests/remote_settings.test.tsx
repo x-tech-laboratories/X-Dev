@@ -10,10 +10,10 @@ import { Dialogs } from "@x-tech-laboratories/x-app/web/react/dialog";
 import { remote_access_defaults, type RemoteAccessMethods, type RemoteAccessStatus } from "../src/shared/remote_access.ts";
 import type { RunnerMethods } from "../src/shared/runs/runner.ts";
 import { setting_defaults, type DevMethods } from "../src/shared/store.ts";
-import { set_page_api } from "../src/web/api.ts";
-import { App } from "../src/web/App.tsx";
+import { set_dev_page as set_page_api } from "./helpers/page.tsx";
+import { DevApp as App } from "./helpers/page.tsx";
 import { read_notice_kinds } from "../src/web/hosts/android.ts";
-import { SettingsView } from "../src/web/settings/SettingsView.tsx";
+import { DevSettings as SettingsView } from "./helpers/page.tsx";
 
 afterEach(cleanup);
 

@@ -2,10 +2,10 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import type { DiffFile, DiffFileStatus } from "../diff/parse.ts";
+import type { DiffFile, DiffFileStatus } from "@x-tech-laboratories/x-app/diff_rows";
 import type { ItemInput } from "../items/model.ts";
 import type { RunMode } from "./modes.ts";
-import type { PermissionDecision } from "./transcript.ts";
+import type { RunPermissionDecision } from "./transcript.ts";
 
 // ── Settings ─────────────────────────────────────────────────────────────────
 
@@ -86,7 +86,7 @@ export interface RunnerMethods {
   // Switches the permission mode of the run under way from its next tool call on.
   set_run_mode: (run_id: string, mode: RunMode) => Promise<void>;
   // Allows or refuses a tool call the run under way waits on, with the reason given back to the agent for a refusal.
-  answer_permission: (run_id: string, request_id: string, decision: PermissionDecision, message: string) => void;
+  answer_permission: (run_id: string, request_id: string, decision: RunPermissionDecision, message: string) => void;
   answer_run: (run_id: string, answers: string) => void;
   discard_run: (run_id: string) => Promise<void>;
   // Saves a new item as the New item form does: its checkout added when given, its issue found or opened when it has none.

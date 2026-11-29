@@ -333,7 +333,7 @@ describe("a run's permission mode", () => {
     const run = store.get_run(run_id);
     expect(run).toMatchObject({ state: "done", awaiting: "", allowed: ["Bash(rm)"] });
     const entries = read_transcript(run.transcript).entries;
-    expect(entries.filter((entry) => entry.kind === "permission").map((entry) => entry.kind === "permission" && entry.decision)).toEqual(["allowed_for_run"]);
+    expect(entries.filter((entry) => entry.kind === "permission").map((entry) => entry.kind === "permission" && entry.decision)).toEqual(["allowed_for_session"]);
     expect(entries.filter((entry) => entry.kind === "tool" && entry.result === "removed")).toHaveLength(2);
   });
 

@@ -11,9 +11,9 @@ import { Dialogs } from "@x-tech-laboratories/x-app/web/react/dialog";
 import type { DesktopMethods } from "../src/shared/desktop.ts";
 import { runner_setting_defaults, type RunnerMethods } from "../src/shared/runs/runner.ts";
 import { bind_methods, open_store, type DevMethods } from "../src/shared/store.ts";
-import { set_page_api } from "../src/web/api.ts";
-import { App } from "../src/web/App.tsx";
-import { SettingsView } from "../src/web/settings/SettingsView.tsx";
+import { set_dev_page as set_page_api } from "./helpers/page.tsx";
+import { DevApp as App } from "./helpers/page.tsx";
+import { DevSettings as SettingsView } from "./helpers/page.tsx";
 
 function as_client(methods: object): unknown {
   return Object.fromEntries(Object.entries(methods as Record<string, (...args: unknown[]) => unknown>).map(([name, call]) => [name, async (...args: unknown[]) => call(...args)]));

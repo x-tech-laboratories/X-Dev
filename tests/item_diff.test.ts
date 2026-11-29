@@ -7,7 +7,7 @@ import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
 
 import { read_changes, read_file_change, read_numstat, read_raw, read_run_changes, revert_file, sum_numstat, within_limit } from "../src/server/item_diff.ts";
-import { diff_totals, parse_unified_diff } from "../src/shared/diff/parse.ts";
+import { diff_totals, parse_unified_diff } from "@x-tech-laboratories/x-app/diff_rows";
 import { insert_run, update_run } from "../src/shared/runs/store.ts";
 import { bind_methods, open_store } from "../src/shared/store.ts";
 

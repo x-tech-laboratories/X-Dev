@@ -13,7 +13,8 @@ import { create_daemon_link } from "@x-tech-laboratories/x-app/daemon_link";
 
 import type { Run } from "../src/shared/runs/model.ts";
 import { admin, repository, start_test_daemon, type TestDaemon } from "./helpers/daemon.ts";
-import { memory_connection_storage, self_signed_certificate, temp_folder } from "./helpers/loopback.ts";
+import { memory_connection_storage } from "@x-tech-laboratories/x-app/connection_protocol";
+import { self_signed_certificate, temp_folder } from "@x-tech-laboratories/x-app/test_helpers";
 
 let daemon: TestDaemon | null = null;
 let stop_following = (): void => {};

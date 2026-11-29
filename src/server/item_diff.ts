@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { run_program } from "@x-tech-laboratories/x-app/agent/programs";
 import type { SqlDatabase } from "@x-tech-laboratories/x-app/sql";
 
-import { parse_unified_diff, type DiffFileStatus } from "../shared/diff/parse.ts";
+import { parse_unified_diff, type DiffFileStatus } from "@x-tech-laboratories/x-app/diff_rows";
 import type { Item } from "../shared/items/model.ts";
 import type { ChangedFile, ChangeScope, ChangeSet, FileChange, LineCounts } from "../shared/runs/runner.ts";
 

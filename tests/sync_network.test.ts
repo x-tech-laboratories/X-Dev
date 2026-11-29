@@ -11,7 +11,7 @@ import { peer_device_header, peer_key_header, type PeerIdentity, type PeerRecord
 import { insert_run, propose, update_run } from "../src/shared/runs/store.ts";
 import { bind_methods, open_store, sync_engine } from "../src/shared/store.ts";
 import { repository, start_test_daemon, type TestDaemon } from "./helpers/daemon.ts";
-import { temp_folder } from "./helpers/loopback.ts";
+import { temp_folder } from "@x-tech-laboratories/x-app/test_helpers";
 
 const peers: SyncPeer[] = [];
 const daemons: TestDaemon[] = [];

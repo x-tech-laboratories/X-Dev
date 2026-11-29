@@ -13,8 +13,8 @@ import type { Client } from "@x-tech-laboratories/x-app/electron/bridge";
 import { create_stage_files } from "../src/server/stage_files.ts";
 import type { StagesMethods } from "../src/shared/stages/model.ts";
 import { bind_methods, open_store, type DevMethods } from "../src/shared/store.ts";
-import { set_page_api } from "../src/web/api.ts";
-import { App } from "../src/web/App.tsx";
+import { set_dev_page as set_page_api } from "./helpers/page.tsx";
+import { DevApp as App } from "./helpers/page.tsx";
 
 function as_client(methods: object): unknown {
   return Object.fromEntries(Object.entries(methods as Record<string, (...args: unknown[]) => unknown>).map(([name, call]) => [name, async (...args: unknown[]) => call(...args)]));
@@ -151,8 +151,9 @@ describe("sidebar", () => {
     fake_page();
     render(<App />);
 
-    const tree = await screen.findByRole("tree", { name: "Sections" });
-    expect(within(tree).getAllByRole("treeitem").map((row) => row.textContent)).toEqual(["Items", "Runs", "Repositories", "History"]);
+    await screen.findAllByRole("link", { name: "Runs" });
+    const sections = screen.getAllByRole("link").map((link) => link.textContent).filter((name) => ["Items", "Runs", "Repositories", "History", "Board"].includes(name ?? ""));
+    expect([...new Set(sections)]).toEqual(["Items", "Runs", "Repositories", "History"]);
   });
 });
 

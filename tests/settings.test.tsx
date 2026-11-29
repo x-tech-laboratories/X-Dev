@@ -9,8 +9,8 @@ import { Dialogs } from "@x-tech-laboratories/x-app/web/react/dialog";
 import { desktop_setting_defaults, type DesktopMethods } from "../src/shared/desktop.ts";
 import type { DeviceMethods } from "../src/shared/page_api.ts";
 import { setting_defaults, type DevMethods } from "../src/shared/store.ts";
-import { set_page_api } from "../src/web/api.ts";
-import { SettingsView } from "../src/web/settings/SettingsView.tsx";
+import { set_dev_page as set_page_api } from "./helpers/page.tsx";
+import { DevSettings as SettingsView } from "./helpers/page.tsx";
 
 afterEach(cleanup);
 

@@ -16,10 +16,11 @@ import type { ChangeScope, ChangeSet, RunnerMethods } from "../src/shared/runs/r
 import { runner_setting_defaults } from "../src/shared/runs/runner.ts";
 import { insert_run, propose, update_run } from "../src/shared/runs/store.ts";
 import type { StagesMethods } from "../src/shared/stages/model.ts";
-import { parse_unified_diff } from "../src/shared/diff/parse.ts";
+import { parse_unified_diff } from "@x-tech-laboratories/x-app/diff_rows";
 import { bind_methods, open_store, type DevMethods } from "../src/shared/store.ts";
-import { page, set_page_api } from "../src/web/api.ts";
-import { App } from "../src/web/App.tsx";
+import { page } from "../src/web/api.ts";
+import { set_dev_page as set_page_api } from "./helpers/page.tsx";
+import { DevApp as App } from "./helpers/page.tsx";
 
 function as_client(methods: object): unknown {
   return Object.fromEntries(Object.entries(methods as Record<string, (...args: unknown[]) => unknown>).map(([name, call]) => [name, async (...args: unknown[]) => call(...args)]));
@@ -257,12 +258,12 @@ describe("an item's changes and runs", () => {
     expect(runner.get_changes).toHaveBeenCalledWith(id, "item", "");
     expect(screen.getByRole("tree", { name: "Changed files" })).toBeTruthy();
     const split = await screen.findByRole("table", { name: /src\/board.ts, old on the left/ });
-    expect(within(split).getByText("old").closest("td")!.className).toContain("tone-fill-bad");
-    expect(within(split).getByText("new").className).toContain("tone-fill-good");
+    expect(within(split).getByText("old").closest("td")!.className).toContain("diff-removed");
+    expect(within(split).getByText("new").className).toContain("diff-word");
 
     fireEvent.click(screen.getByRole("radio", { name: "Unified" }));
     const unified = await screen.findByRole("table", { name: "Changes to src/board.ts" });
-    expect(within(unified).getByText("new").closest("tr")!.className).toBe("tone-fill-good");
+    expect(within(unified).getByText("new").closest("tr")!.className).toBe("diff-added");
   });
 
   it("shows every file with the changed ones marked, and an unchanged file's text read-only", async () => {
@@ -380,7 +381,7 @@ describe("a run as it happens", () => {
     expect(within(log).getByText("board").tagName).toBe("STRONG");
     expect(within(log).getByText("Thinking…")).toBeTruthy();
     expect(within(log).getByText("src/board.ts", { selector: "code.transcript-line" })).toBeTruthy();
-    expect(within(log).getByText("new lane").closest("tr")!.className).toBe("tone-fill-good");
+    expect(within(log).getByText("new lane").closest("tr")!.className).toBe("diff-added");
     expect(within(log).getByText("failed")).toBeTruthy();
     expect(within(log).getByText("Not read yet")).toBeTruthy();
     expect(within(log).getByRole("status", { name: "Running" }).previousElementSibling!.textContent).toBe("Grep");
@@ -404,6 +405,8 @@ describe("a run as it happens", () => {
 
     const log = await screen.findByRole("log", { name: "Transcript" });
     Object.defineProperties(log, { scrollHeight: { value: 2000, configurable: true }, clientHeight: { value: 300, configurable: true } });
+    log.scrollTop = 1700;
+    fireEvent.scroll(log);
     log.scrollTop = 0;
     fireEvent.scroll(log);
     fireEvent.click(await screen.findByRole("button", { name: "Jump to Latest" }));

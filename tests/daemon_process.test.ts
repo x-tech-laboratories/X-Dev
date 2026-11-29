@@ -13,7 +13,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { call_daemon, follow_daemon_events } from "@x-tech-laboratories/x-app/local_daemon";
 
 import { fake_claude, fake_gh, repository } from "./helpers/daemon.ts";
-import { free_port, make_checkout, temp_folder } from "./helpers/loopback.ts";
+import { free_port, make_checkout, temp_folder } from "@x-tech-laboratories/x-app/test_helpers";
 
 // ── Paths ────────────────────────────────────────────────────────────────────
 

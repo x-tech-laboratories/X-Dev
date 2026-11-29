@@ -16,8 +16,9 @@ import { runner_setting_defaults, type RunnerMethods } from "../src/shared/runs/
 import { insert_run, update_run } from "../src/shared/runs/store.ts";
 import type { StagesMethods } from "../src/shared/stages/model.ts";
 import { bind_methods, open_store, type DevMethods } from "../src/shared/store.ts";
-import { page, set_page_api } from "../src/web/api.ts";
-import { App } from "../src/web/App.tsx";
+import { page } from "../src/web/api.ts";
+import { set_dev_page as set_page_api } from "./helpers/page.tsx";
+import { DevApp as App } from "./helpers/page.tsx";
 import { is_send_back } from "../src/web/board/index.tsx";
 
 function as_client(methods: object): unknown {
