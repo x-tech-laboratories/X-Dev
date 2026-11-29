@@ -17,8 +17,9 @@ import { free_port, make_checkout, temp_folder } from "@x-tech-laboratories/x-ap
 
 // ── Paths ────────────────────────────────────────────────────────────────────
 
-// The daemon's call tables by what they hold, so the same tests pin the daemon before and after a move of its paths.
-const paths = { backups: "/api/device/", listening: "/api/listening/", device: "/api/device/", daemon: "/api/daemon/", stages: "/api/stages/", runner: "/api/runner/", remote: "/api/remote/", webhook: "/api/github_webhook/" };
+// The daemon's call tables by what they hold; on X-App's base app the backups moved from /api/device/ to /api/backups/
+// and listening from /api/listening/ to /api/peer_listening/.
+const paths = { backups: "/api/backups/", listening: "/api/peer_listening/", device: "/api/device/", daemon: "/api/daemon/", stages: "/api/stages/", runner: "/api/runner/", remote: "/api/remote/", webhook: "/api/github_webhook/" };
 
 // ── Process ──────────────────────────────────────────────────────────────────
 
@@ -159,7 +160,8 @@ describe("the daemon process", () => {
     const remote = (path: string, args: unknown[] = []) => fetch(`${status.listening}${path}`, { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${token}` }, body: JSON.stringify(args) });
     expect((await remote("/api/call/list_items", [false])).status).toBe(200);
     expect((await remote(`${paths.runner}get_runner`)).status).toBe(200);
-    expect(await (await fetch(`${status.listening}/api/abilities`, { headers: { authorization: `Bearer ${token}` } })).json()).toMatchObject({ runner: true, stages: true });
+    // What the page may offer, once /api/abilities, is now the base app's host abilities.
+    expect(await (await remote("/api/host/get_host_abilities")).json()).toEqual({ admin: true, tables: ["stages", "runner", "github_webhook"] });
     const refused = await remote(`${paths.runner}set_runner_setting`, ["claude_program", "/bin/true"]);
     expect(refused.status).toBeGreaterThanOrEqual(400);
     expect(await refused.text()).toContain("only from X-Dev on the computer that runs the agents");

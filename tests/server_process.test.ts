@@ -16,8 +16,8 @@ import { free_port, temp_folder } from "@x-tech-laboratories/x-app/test_helpers"
 
 // ── Paths ────────────────────────────────────────────────────────────────────
 
-// The server's call tables by what they hold, so the same tests pin the server before and after a move of its paths.
-const paths = { backups: "/api/backup/", stages: "/api/stages/", webhook: "/api/github_webhook/" };
+// The server's call tables by what they hold; on X-App's base app the backups moved from /api/backup/ to /api/backups/.
+const paths = { backups: "/api/backups/", stages: "/api/stages/", webhook: "/api/github_webhook/" };
 
 // ── Process ──────────────────────────────────────────────────────────────────
 
@@ -104,8 +104,8 @@ describe("the server process", () => {
   });
 
   it("tells an admin's page it may change stages and webhooks, but runs no agents", async () => {
-    const response = await fetch(`${base}/api/abilities`, { headers: { authorization: `Bearer ${token}` } });
-    expect(await response.json()).toEqual({ runner: false, stages: true, webhooks: true });
+    // What the page may offer, once /api/abilities, is now the base app's host abilities.
+    expect(await call("/api/host/get_host_abilities")).toEqual({ admin: true, tables: ["stages", "github_webhook"] });
     expect((await post("/api/runner/get_runner")).status).toBeGreaterThanOrEqual(400);
   });
 
