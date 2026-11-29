@@ -11,20 +11,60 @@ jobs:
   ci:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: x-tech-laboratories/X-App/.github/actions/app-ci@main
+
+  # X-Dev's own gates and X-App's change checks on a pull request, against the branch it goes into.
+  check:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
         with:
-          # The gates compare a pull request with the branch it goes into.
           fetch-depth: 0
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@v5
         with:
           node-version: 24
           cache: npm
       - run: npm ci
         env:
           ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
-      - run: npm run build
-      - run: npm run coverage
-      - run: git diff --exit-code vitest.config.ts
-      - run: npm run lint
-      - if: github.event_name == 'pull_request'
-        run: npm run check -- --base origin/${{ github.base_ref }}
+      - run: npm run check -- --base origin/${{ github.base_ref }}
+
+  # Builds the package a NixOS server runs and the desktop app, so a dependency bump that breaks either fails here.
+  nix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: x-tech-laboratories/X-App/.github/actions/app-nix@main
+        with:
+          targets: ./nix#default ./nix#desktop
+
+  # Every push to main builds the Android package once the tests pass, signed with the organization's key.
+  android:
+    needs: ci
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: x-tech-laboratories/X-App/.github/actions/app-android@main
+        with:
+          release: push
+          keystore-base64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          keystore-password: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          key-alias: ${{ secrets.ANDROID_KEY_ALIAS }}
+
+  # Every push to main builds the desktop app's AppImage and Flatpak bundle once the tests pass.
+  linux:
+    needs: ci
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: x-tech-laboratories/X-App/.github/actions/app-linux@main
+
+  # Each push to main is published as the latest release, v<version>.<run>, with the APK, the AppImage and the Flatpak,
+  # which Obtainium follows.
+  release:
+    needs: [android, linux]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: x-tech-laboratories/X-App/.github/actions/app-release@main

@@ -1,10 +1,11 @@
 .claude/
 node_modules
 out/
+coverage/
 dist/
 result
 result-*
 *.tsbuildinfo
 dev-data/
 password.hash
-coverage/
+android/

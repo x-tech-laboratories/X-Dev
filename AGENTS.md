@@ -7,7 +7,7 @@ one on another computer, and on Android in Capacitor on a daemon elsewhere; ever
 
 ## Setup and checks
 
-- `nix-shell` (or `nix develop`) gives Node 24 and an Electron that runs on NixOS; then `npm install`.
+- `nix-shell nix/shell.nix` (or `nix develop ./nix`) gives Node 24 and an Electron that runs on NixOS; then `npm install`.
 - `npm run typecheck`, `npm test` and `npm run lint` must pass before you propose a change.
 - While working, run only the tests for what you changed (`npx vitest run tests/<file>`); CI runs the full suite.
 - To look at the app, build it and run it under its own Xvfb display with `--mute-audio`, never on the user's screen.
@@ -15,7 +15,8 @@ one on another computer, and on Android in Capacitor on a daemon elsewhere; ever
 ## Rules
 
 - Every feature lives in `src/shared/<feature>/` (store, types, importers) and `src/web/<feature>/` (views, settings);
-  `src/shared/store.ts`, `src/web/features.tsx` and `src/web/App.tsx` only list features.
+  `src/app.ts` and `src/web/pages.tsx` only list features. X-Dev runs on X-App's base app: a change the base needs goes
+  into X-App, never into a copy here.
 - Code in `src/shared/` runs on the server, in the desktop daemon and in the phone's page: no DOM, no `node:` imports.
 - A runner call is added to `RunnerMethods` and `runner_method_names` (`src/shared/runs/runner.ts`) and to `runner_api`
   (`src/shared/runs/api.ts`); every host then serves it, the network only to an admin. A call or option that picks a

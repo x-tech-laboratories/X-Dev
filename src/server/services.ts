@@ -11,7 +11,7 @@ import type { AppRoutes, HostContext, HostServices } from "@x-tech-laboratories/
 import { register_webhook_route } from "@x-tech-laboratories/x-app/server/forge_webhook";
 
 import { webhook_path } from "../shared/webhooks/model.ts";
-import { watch_run_notices } from "../daemon/run_notices.ts";
+import { watch_run_notices } from "./run_notices.ts";
 import { create_github_sync } from "./github_sync.ts";
 import { create_github_webhooks, create_webhook_sync, type GitHubWebhooks } from "./github_webhooks.ts";
 import { remote_runner } from "./remote_runner.ts";

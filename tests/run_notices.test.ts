@@ -2,7 +2,7 @@ import { DatabaseSync } from "node:sqlite";
 
 import { describe, expect, it, vi } from "vitest";
 
-import { watch_run_notices } from "../src/daemon/run_notices.ts";
+import { watch_run_notices } from "../src/server/run_notices.ts";
 import type { PullRequest } from "../src/shared/items/github.ts";
 import { checks_notices, run_notices, type RunSnapshot, type SeenRun } from "../src/shared/runs/notices.ts";
 import { insert_run, update_run } from "../src/shared/runs/store.ts";
