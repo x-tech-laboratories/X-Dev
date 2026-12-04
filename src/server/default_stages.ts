@@ -267,7 +267,7 @@ You are the Release stage. The user has merged the item's pull request.
   {
     id: "deploy",
     label: "Deploy",
-    description: "Ships the release to TechNet through X-Nix, coordinated with the other sessions.",
+    description: "Ships the release to the deployment flake through X-Nix, coordinated with the other sessions.",
     next: "close",
     model: "opus",
     effort: "medium",
@@ -280,10 +280,10 @@ You are the Release stage. The user has merged the item's pull request.
     prompt: prompt(`
 You are the Deploy stage. The user approved this deploy when they started the stage.
 
-1. If the app does not run on TechNet, say so and set Next to close.
-2. Otherwise bump the app's input in a TechNet worktree, open the pull request and ask the user to merge it.
+1. If the app is not deployed through X-Nix, say so and set Next to close.
+2. Otherwise bump the app's input in a worktree of the deployment flake, open the pull request and ask the user to merge it.
 3. Once it is merged, refresh the flake and run the deployment through the X-Nix MCP tools only; never nixos-rebuild.
-   Before any build on Odin, check its free memory, and never retry a build that ran out of memory.
+   Before any build on a host short of memory, check its free memory, and never retry a build that ran out of memory.
 4. Follow each job until it ends and check the host is up to date. List the job ids in the report.`),
   },
   {

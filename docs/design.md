@@ -29,7 +29,7 @@ atomic: it ends by saving a report, and the next stage starts from that report a
 | Docs      | Brings the README, docs, comments and Verify's screenshots in line with the change      | docs only |
 | Review    | Reviews code, security, docs and UI against the standards with a different model from Implement's; pushes and opens the pull request when it passes, or sends the item back | no |
 | Release   | After the user merges, makes the version and changelog from the commits and tags it, so CI builds and publishes the release | version only |
-| Deploy    | Deploys the release to TechNet through X-Nix, coordinated with the other sessions       | no code  |
+| Deploy    | Deploys the release to the deployment flake through X-Nix, coordinated with the other sessions       | no code  |
 | Close     | Closes the issue, removes the worktree and branch, and proposes changes to stage files, AGENTS.md or memories from what the runs got wrong | no code |
 
 Triage decides which stages an item takes: a docs fix skips Specify, Implement and Verify, a library
