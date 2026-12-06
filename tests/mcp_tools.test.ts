@@ -169,7 +169,7 @@ describe("the desktop daemon's local MCP endpoint", () => {
     const parts = await daemon_parts();
     const settings_file = join(mkdtempSync(join(tmpdir(), "x-dev-mcp-")), "mcp.json");
     const services = { tables: { stages: { methods: parts.stages }, runner: { methods: parts.runner.methods, elsewhere: remote_runner(parts.runner.methods) } }, stop: () => undefined };
-    const tools = mcp_tools(dev_app, { kind: "desktop", from_network: true, is_admin: () => true }, () => services, () => parts.database, () => undefined);
+    const tools = mcp_tools(dev_app, { kind: "desktop", from_network: true, is_admin: () => true, has_role: () => true }, () => services, () => parts.database, () => undefined);
     local = create_local_mcp({ name: "x-dev", version: "0.0.0", instructions: mcp_instructions, api: tools.api, is_read_only, settings_file, default_port: 0, call: (method, args) => tools.call(method, args) });
     await local.start();
     expect((await local.methods.get_local_mcp_status()).state).toBe("off");
