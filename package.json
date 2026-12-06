@@ -33,7 +33,7 @@
   "dependencies": {
     "@capacitor/app": "^8.1.2",
     "@capacitor/core": "^8.6.3",
-    "@capacitor/local-notifications": "^8.3.1",
+    "@capacitor/local-notifications": "^9.0.0",
     "@fastify/cookie": "^11.1.5",
     "@fastify/cors": "^11.4.3",
     "@fastify/formbody": "^9.0.1",
