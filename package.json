@@ -31,7 +31,7 @@
     "check": "node src/cli/check.ts"
   },
   "dependencies": {
-    "@capacitor/app": "^8.1.2",
+    "@capacitor/app": "^9.0.2",
     "@capacitor/core": "^8.6.3",
     "@capacitor/local-notifications": "^8.3.1",
     "@fastify/cookie": "^11.1.5",
