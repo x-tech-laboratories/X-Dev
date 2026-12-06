@@ -34,10 +34,27 @@
         "type": "github"
       }
     },
+    "nixpkgs_2": {
+      "locked": {
+        "lastModified": 1796431218,
+        "narHash": "sha256-nIh1le/huM9rqkC69rqSsnJnAj7zz/p2dMZjNruy3t0=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "8406a1d9dff38ff2786f24009b623a28cbcc8313",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
     "root": {
       "inputs": {
         "flake-utils": "flake-utils",
         "nixpkgs": "nixpkgs",
+        "wpe-node": "wpe-node",
         "x-app": "x-app"
       }
     },
@@ -56,13 +73,34 @@
         "type": "github"
       }
     },
+    "wpe-node": {
+      "inputs": {
+        "flake-utils": [
+          "flake-utils"
+        ],
+        "nixpkgs": "nixpkgs_2"
+      },
+      "locked": {
+        "lastModified": 1796570186,
+        "narHash": "sha256-ilPLSui0u8JkrtrcS+a//p5APRpvTG70qYzR4g3jkKU=",
+        "owner": "WPE-Node",
+        "repo": "wpe-node",
+        "rev": "6cba9414fba7300bccc359fe513e88b8a63457a5",
+        "type": "github"
+      },
+      "original": {
+        "owner": "WPE-Node",
+        "repo": "wpe-node",
+        "type": "github"
+      }
+    },
     "x-app": {
       "locked": {
-        "lastModified": 1795929003,
-        "narHash": "sha256-hZNQcDzivuLWVYB+l8zDzbov49OHcHN4iStSd/K8czE=",
+        "lastModified": 1796570193,
+        "narHash": "sha256-RUKof8WOaOer4ktAsTj2Fcb0A+IgEpouynRs+8uePpU=",
         "owner": "x-tech-laboratories",
         "repo": "X-App",
-        "rev": "2374beeebf17df713a163d5a558d94febe11790c",
+        "rev": "61c405baf8bae69cc014a9157507a7794675235e",
         "type": "github"
       },
       "original": {
