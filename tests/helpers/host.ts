@@ -42,6 +42,10 @@ export function host_context(database: DatabaseSync, kind: HostKind, profile: st
     config,
     plugins_folder: null,
     declared_file: "",
+    config_file: null,
+    declared_tokens: () => [],
+    reread_declared_tokens: () => undefined,
+    files: null,
     announce: (client_id) => changes.announce_change(client_id),
     wrote: () => {
       app.record_writes(database);
@@ -53,6 +57,7 @@ export function host_context(database: DatabaseSync, kind: HostKind, profile: st
     window_in_front: () => false,
     icon_path: null,
     notify: (notice) => void notices.push(notice),
+    withdraw: () => undefined,
   };
   return { context, changes, notices };
 }
