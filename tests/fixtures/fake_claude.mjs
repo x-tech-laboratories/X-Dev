@@ -162,10 +162,13 @@ async function serve() {
       return;
     }
     if (message.type === "control_request") {
-      if (message.request.subtype === "interrupt") interrupted = true;
       if (message.request.subtype === "set_permission_mode") mode = message.request.mode;
       say({ type: "control_response", response: { subtype: "success", request_id: message.request_id, response: message.request.subtype === "set_permission_mode" ? { mode } : {} } });
-      wake?.();
+      // Only an interrupt cuts a tool call short; a switch of mode leaves it running, as in Claude Code.
+      if (message.request.subtype === "interrupt") {
+        interrupted = true;
+        wake?.();
+      }
       return;
     }
     say({ type: "command_lifecycle", command_uuid: message.uuid, state: "queued", session_id });

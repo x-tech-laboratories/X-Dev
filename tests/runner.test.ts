@@ -362,6 +362,8 @@ describe("a run's permission mode", () => {
     expect(store.get_run(run_id).permission_mode).toBe("acceptEdits");
     await runner.methods.interrupt_run(run_id);
     await until(() => read_transcript(store.get_run(run_id).transcript).activity === "paused");
+    // The switch left the slow tool call running, so the interrupt is what ended it.
+    expect(read_transcript(store.get_run(run_id).transcript).entries.find((entry) => entry.kind === "tool" && entry.input.command === "sleep 30")).toMatchObject({ result: "Interrupted" });
     runner.methods.interject_run(run_id, "MODE");
     await runner.idle();
 
