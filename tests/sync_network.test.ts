@@ -71,7 +71,7 @@ function start_server() {
   const database = new DatabaseSync(join(temp_folder("server"), "server.db"));
   open_store(database);
   server_count += 1;
-  const peer = peer_of(database, "X-Dev server", `http://server-${server_count}.test/api/`);
+  const peer = peer_of(database, "X-Dev server", `https://server-${server_count}.test/api/`);
   return { database, store: bind_methods(() => database, () => undefined), peer };
 }
 
@@ -173,12 +173,12 @@ describe("a daemon that lets another connect and is paired with the server", () 
     const server = start_server();
     const middle = await start_daemon();
     chain_count += 1;
-    const middle_sync = peer_of(middle.database, "Middle daemon", `http://middle-${chain_count}.test/`);
+    const middle_sync = peer_of(middle.database, "Middle daemon", `https://middle-${chain_count}.test/`);
     await middle_sync.pair_device(server.peer.create_pairing_code().code);
     const far_database = new DatabaseSync(":memory:");
     open_store(far_database);
     const far = bind_methods(() => far_database, () => undefined);
-    const far_sync = peer_of(far_database, "Far device", null, `http://server-${server_count}.test/`);
+    const far_sync = peer_of(far_database, "Far device", null, `https://server-${server_count}.test/`);
     await far_sync.pair_device(middle_sync.create_pairing_code().code);
     return { server, middle, middle_sync, far, far_sync };
   }
