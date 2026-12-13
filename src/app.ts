@@ -11,6 +11,7 @@ import type { SqlDatabase } from "@x-tech-laboratories/x-app/sql";
 
 import package_json from "../package.json" with { type: "json" };
 import { item_kinds } from "./shared/history/kinds.ts";
+import { history_days } from "./shared/history/settings.ts";
 import { items_feature } from "./shared/items/store.ts";
 import { link_scheme } from "./shared/links.ts";
 import { mcp_instructions } from "./shared/mcp.ts";
@@ -22,9 +23,6 @@ import { webhooks_api } from "./shared/webhooks/api.ts";
 import { webhooks_feature } from "./shared/webhooks/store.ts";
 
 // ── History ──────────────────────────────────────────────────────────────────
-
-// How many days of changes the history keeps until the user chooses.
-export const history_days = 180;
 
 // An older X-Dev kept the days in history.keep_days; they move into the base's history_days once.
 function move_keep_days(database: SqlDatabase): void {

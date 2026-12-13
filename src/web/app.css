@@ -5,42 +5,6 @@
   color: var(--text-secondary);
 }
 
-/* Controls side by side, wrapping onto new lines at phone width. */
-.inline-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-  min-width: 0;
-}
-
-/* Two ends of a line, such as a name and its buttons, pushed apart and wrapping on a phone. */
-.spread-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-}
-
-/* A dropdown sized by its longest option takes the row's space instead of widening the page: in a row of controls
-   always, and in a setting on a phone, where it takes the row under its text; its width of 0 keeps the longest option
-   out of the row's minimum size, and its flex basis sets the size it asks for. */
-.inline-row > select {
-  flex: 1 1 12rem;
-  width: 0;
-  min-width: 0;
-  max-width: 100%;
-}
-
-@media (max-width: 700px) {
-  .setting-row > select {
-    flex: 1 1 100%;
-    width: 0;
-    min-width: 0;
-  }
-}
-
 /* Inside a form row, controls side by side keep their own width instead of each filling the row. */
 .form-row .inline-row .number-field-inputs > input:not([type="checkbox"]) {
   width: 6em;
