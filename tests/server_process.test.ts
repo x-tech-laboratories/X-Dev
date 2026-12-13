@@ -13,6 +13,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { hash_password } from "@x-tech-laboratories/x-app/server/passwords";
 
 import { free_port, temp_folder } from "@x-tech-laboratories/x-app/test_helpers";
+import { through_search } from "./mcp_search.ts";
 
 // ── Paths ────────────────────────────────────────────────────────────────────
 
@@ -48,7 +49,7 @@ async function call(path: string, args: unknown[] = []): Promise<unknown> {
   return text === "" ? undefined : JSON.parse(text);
 }
 
-async function mcp(method: string, params: unknown = {}): Promise<Record<string, unknown>> {
+async function mcp_raw(method: string, params: unknown = {}): Promise<Record<string, unknown>> {
   const response = await fetch(`${base}/api/mcp`, {
     method: "POST",
     headers: { authorization: `Bearer ${token}`, "content-type": "application/json", accept: "application/json, text/event-stream", "mcp-protocol-version": "2025-06-18" },
@@ -58,6 +59,9 @@ async function mcp(method: string, params: unknown = {}): Promise<Record<string,
   const data = /^data: (.+)$/m.exec(text)?.[1] ?? text;
   return (JSON.parse(data) as { result: Record<string, unknown> }).result;
 }
+
+// The endpoint's calls as though each were its own tool.
+const mcp = through_search(mcp_raw);
 
 beforeAll(async () => {
   const port = await free_port();

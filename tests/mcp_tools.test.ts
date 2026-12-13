@@ -19,6 +19,7 @@ import { runner_api } from "../src/shared/runs/api.ts";
 import { stages_api } from "../src/shared/stages/api.ts";
 import { bind_methods, dev_api, is_read_only, open_store } from "../src/shared/store.ts";
 import { build_test_host, password, type TestHost } from "./helpers/host.ts";
+import { through_search } from "./mcp_search.ts";
 
 // Each test runs a real stand-in agent process, which takes longer while the whole suite runs at once.
 vi.setConfig({ testTimeout: 30_000 });
@@ -98,7 +99,7 @@ async function server_endpoint() {
   const sign_in = async (name: string) => ((await (await fetch(`${base}/api/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name, password, device: "a session" }) })).json()) as { token: string }).token;
   const session = (await fetch(`${base}/api/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: "root", password }) })).headers.get("set-cookie")!.split(";")[0]!;
   const read_only = ((await (await fetch(`${base}/api/account/tokens`, { method: "POST", headers: { "content-type": "application/json", cookie: session }, body: JSON.stringify({ name: "reader", read_only: true }) })).json()) as { token: string }).token;
-  const as = (token: string) => (method: string, params?: unknown) => mcp(`${base}/api/mcp`, { authorization: `Bearer ${token}` }, method, params);
+  const as = (token: string) => through_search((method: string, params?: unknown) => mcp(`${base}/api/mcp`, { authorization: `Bearer ${token}` }, method, params));
   return { ...parts, admin: as(await sign_in("root")), user: as(await sign_in("guest")), reader: as(read_only), anyone: async () => (await fetch(`${base}/api/mcp`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" })).status };
 }
 
@@ -179,9 +180,10 @@ describe("the desktop daemon's local MCP endpoint", () => {
     const status = await local.methods.get_local_mcp_status();
     expect(status.url).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/mcp$/);
 
-    const added = answer(await mcp(status.url, {}, "tools/call", { name: "add_item", arguments: { input: { title: "Swimlanes on the board", repository: make_checkout() } } }));
+    const local_mcp = through_search((method: string, params?: unknown) => mcp(status.url, {}, method, params));
+    const added = answer(await local_mcp("tools/call", { name: "add_item", arguments: { input: { title: "Swimlanes on the board", repository: make_checkout() } } }));
     expect(added.value).toMatchObject({ repository: "x-tech-laboratories/X-Dev", issue: { number: 42 } });
-    const refused = answer(await mcp(status.url, {}, "tools/call", { name: "set_runner_setting", arguments: { key: "claude_program", value: "/bin/sh" } }));
+    const refused = answer(await local_mcp("tools/call", { name: "set_runner_setting", arguments: { key: "claude_program", value: "/bin/sh" } }));
     expect(refused.error).toBe(true);
   });
 });

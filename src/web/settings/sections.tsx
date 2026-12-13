@@ -4,10 +4,10 @@
 // ── Imports ──────────────────────────────────────────────────────────────────
 
 import type { PageSettingsProps } from "@x-tech-laboratories/x-app/app/web/app_page";
-import { NumberField } from "@x-tech-laboratories/x-app/web/react/controls";
-import { SettingRow, type SettingsCategory, type SettingsSection } from "@x-tech-laboratories/x-app/web/react/layout";
+import type { SettingsCategory, SettingsSection } from "@x-tech-laboratories/x-app/web/react/layout";
+import { SettingRows } from "@x-tech-laboratories/x-app/web/react/setting_rows";
 
-import { history_days } from "../../app.ts";
+import { history_shown } from "../../shared/history/settings.ts";
 import { page } from "../api.ts";
 import { GitHubSettings, RunSettings } from "../stages/RunnerSettings.tsx";
 import { StagesSettings } from "../stages/StagesSettings.tsx";
@@ -41,11 +41,7 @@ export function general_sections({ settings, set_setting }: PageSettingsProps): 
       id: "history",
       heading: "History",
       hint: "Every change to an item is kept, to look back on or restore under History.",
-      content: (
-        <SettingRow label="Keep changes for" hint="Older changes are pruned; each item always keeps its latest.">
-          <NumberField label="Keep changes for" bare unit="days" min={1} value={Number(settings.history_days ?? history_days)} on_change={(days) => void set_setting("history_days", days ?? history_days)} />
-        </SettingRow>
-      ),
+      content: <SettingRows specs={history_shown} keys={["history_days"]} settings={settings} set_setting={set_setting} />,
     },
   ];
 }
