@@ -14,6 +14,7 @@ import { stages_method_names } from "../src/shared/stages/model.ts";
 import { method_names, open_store, sync_engine } from "../src/shared/store.ts";
 import { webhook_method_names } from "../src/shared/webhooks/model.ts";
 import { build_test_host, type TestHost } from "./helpers/host.ts";
+import { through_search } from "./mcp_search.ts";
 
 let app: FastifyInstance;
 let host: TestHost | null = null;
@@ -26,7 +27,7 @@ afterEach(async () => {
 });
 
 // Sends one MCP request as a client speaking the 2025 protocol would, and gives back its result.
-async function mcp(method: string, params: unknown = {}): Promise<Record<string, unknown>> {
+async function mcp_raw(method: string, params: unknown = {}): Promise<Record<string, unknown>> {
   const reply = await signed({
     method: "POST",
     url: "/api/mcp",
@@ -36,6 +37,9 @@ async function mcp(method: string, params: unknown = {}): Promise<Record<string,
   const data = /^data: (.+)$/m.exec(reply.body)?.[1] ?? reply.body;
   return (JSON.parse(data) as { result: Record<string, unknown> }).result;
 }
+
+// The endpoint's calls as though each were its own tool.
+const mcp = through_search(mcp_raw);
 
 const taken = { name: "dev-2026-11-10T09-30-00Z.db", taken_at: "2026-11-10T09:30:00Z", is_automatic: false, size_bytes: 4096 };
 const fake_backups = {
@@ -131,6 +135,7 @@ describe("server", () => {
 
   it("serves every call as an MCP tool", async () => {
     await start();
+    expect(((await mcp_raw("tools/list")).tools as { name: string }[]).map((tool) => tool.name).sort()).toEqual(["run_read_tool", "run_tool", "search_tools"]);
     const listed = await mcp("tools/list");
     const tools = listed.tools as { name: string; annotations: { readOnlyHint: boolean } }[];
     expect(tools.map((tool) => tool.name).sort()).toEqual([...method_names, ...stages_method_names, ...webhook_method_names, "create_backup", "get_backup_schedule", "list_backups"].sort());
