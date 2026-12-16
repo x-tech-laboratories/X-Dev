@@ -58,51 +58,51 @@ async function start(runner?: ReturnType<typeof fake_runner>) {
     kind: runner ? "desktop" : "server",
     tables: { stages: { methods: stages }, ...(runner ? { runner: { methods: runner, elsewhere: remote_runner(runner as unknown as RunnerMethods) } } : {}) },
   });
-  return { admin: host.admin, app: host.server };
+  return { owner: host.owner, app: host.server };
 }
 
 describe("the runner over the network", () => {
-  it("answers only a signed-in admin", async () => {
+  it("answers only a signed-in owner", async () => {
     const runner = fake_runner();
-    const { admin, app } = await start(runner);
+    const { owner, app } = await start(runner);
 
     expect((await app.inject({ method: "POST", url: "/api/runner/start_run", payload: ["item-1", {}] })).statusCode).toBe(401);
     expect(runner.start_run).not.toHaveBeenCalled();
 
-    const started = await admin({ method: "POST", url: "/api/runner/start_run", payload: ["item-1", { stage: "plan" }] });
+    const started = await owner({ method: "POST", url: "/api/runner/start_run", payload: ["item-1", { stage: "plan" }] });
     expect(started.json()).toBe("run-1");
     expect(runner.start_run).toHaveBeenCalledWith("item-1", { stage: "plan" });
   });
 
   it("refuses the settings that pick which programs run and how freely", async () => {
     const runner = fake_runner();
-    const { admin } = await start(runner);
+    const { owner } = await start(runner);
 
     for (const key of local_only_settings) {
-      const refused = await admin({ method: "POST", url: "/api/runner/set_runner_setting", payload: [key, "/tmp/elsewhere"] });
+      const refused = await owner({ method: "POST", url: "/api/runner/set_runner_setting", payload: [key, "/tmp/elsewhere"] });
       expect(refused.statusCode).toBeGreaterThanOrEqual(400);
     }
-    expect((await admin({ method: "POST", url: "/api/runner/set_runner_setting", payload: ["describer_model", "haiku"] })).statusCode).toBe(204);
+    expect((await owner({ method: "POST", url: "/api/runner/set_runner_setting", payload: ["describer_model", "haiku"] })).statusCode).toBe(204);
     expect(runner.set_runner_setting).toHaveBeenCalledTimes(1);
   });
 
   it("tells the page whether it may run agents", async () => {
-    const { admin } = await start(fake_runner());
+    const { owner } = await start(fake_runner());
 
-    expect((await admin({ method: "POST", url: "/api/host/get_host_abilities", payload: [] })).json()).toEqual({ admin: true, tables: ["stages", "runner", "github_webhook"] });
+    expect((await owner({ method: "POST", url: "/api/host/get_host_abilities", payload: [] })).json()).toEqual({ admin: true, tables: ["stages", "runner", "github_webhook"] });
   });
 
   it("has no runner where none runs agents", async () => {
-    const { admin } = await start();
+    const { owner } = await start();
 
-    expect((await admin({ method: "POST", url: "/api/host/get_host_abilities", payload: [] })).json()).toEqual({ admin: true, tables: ["stages", "github_webhook"] });
-    expect((await admin({ method: "POST", url: "/api/runner/get_runner", payload: [] })).statusCode).toBe(404);
+    expect((await owner({ method: "POST", url: "/api/host/get_host_abilities", payload: [] })).json()).toEqual({ admin: true, tables: ["stages", "github_webhook"] });
+    expect((await owner({ method: "POST", url: "/api/runner/get_runner", payload: [] })).statusCode).toBe(404);
   });
 
   it("describes the runner and stage calls with the data calls", async () => {
-    const { admin } = await start(fake_runner());
+    const { owner } = await start(fake_runner());
 
-    const paths = Object.keys((await admin({ method: "GET", url: "/api/openapi.json" })).json().paths as object);
+    const paths = Object.keys((await owner({ method: "GET", url: "/api/openapi.json" })).json().paths as object);
     expect(paths).toContain("/api/runner/start_run");
     expect(paths).toContain("/api/stages/save_stage");
     expect(paths).toContain("/api/call/list_items");

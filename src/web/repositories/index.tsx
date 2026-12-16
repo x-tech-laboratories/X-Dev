@@ -32,7 +32,7 @@ export function RepositoriesView() {
     return (
       <>
         <PageHeading title="Repositories" />
-        <p className="muted">Repositories are kept by the X-Dev daemon that holds their checkouts and runs the agents; an admin connected to it sees them here.</p>
+        <p className="muted">Repositories are kept by the X-Dev daemon that holds their checkouts and runs the agents; the owner signed in to it sees them here.</p>
       </>
     );
   }

@@ -15,7 +15,7 @@ export const webhooks_feature = define_feature({
   id: "webhooks",
   migrations: [`CREATE TABLE github_deliveries (repository TEXT PRIMARY KEY, delivery_id TEXT NOT NULL, event TEXT NOT NULL, received_at TEXT NOT NULL, targets TEXT NOT NULL)`],
   tables: [{ name: "github_deliveries", key_columns: ["repository"] }],
-  // Read and written by the webhook calls an admin reaches, not by the page's data calls.
+  // Read and written by the webhook calls the owner reaches, not by the page's data calls.
   methods: {},
   api: {},
 });

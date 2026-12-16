@@ -327,7 +327,7 @@ describe("the endpoint", () => {
     const { webhooks, on_targets } = setup();
     const stages = create_stage_files({ folder: mkdtempSync(join(tmpdir(), "x-dev-stages-")) }).methods;
     host = await build_test_host({ tables: { stages: { methods: stages }, github_webhook: { methods: webhooks.methods } }, own: webhooks });
-    return { app: host.server, webhooks, on_targets, token: host.admin_token };
+    return { app: host.server, webhooks, on_targets, token: host.owner_token };
   }
 
   it("takes GitHub's deliveries without a session, judged by their signature over the raw body", async () => {
@@ -346,7 +346,7 @@ describe("the endpoint", () => {
     expect(unknown.statusCode).toBe(204);
   });
 
-  it("gives the webhook calls to an admin alone, and tells the page it may", async () => {
+  it("gives the webhook calls to the owner alone, and tells the page it may", async () => {
     const { app, token } = await start();
     expect((await app.inject({ method: "POST", url: "/api/github_webhook/get_github_webhook", payload: [] })).statusCode).toBe(401);
     const created = await app.inject({ method: "POST", url: "/api/github_webhook/create_github_webhook_secret", payload: [], headers: { authorization: `Bearer ${token}` } });
@@ -360,7 +360,7 @@ describe("the endpoint", () => {
     expect(openapi).toContain("/api/github_webhook/register_github_webhook");
   });
 
-  it("offers the webhook calls as MCP tools for an admin, on the server and the daemon alike", () => {
+  it("offers the webhook calls as MCP tools for the owner, on the server and the daemon alike", () => {
     expect(dev_app.table_of_call("show_github_webhook_setup", "server")).toBe("github_webhook");
     expect(dev_app.table_of_call("show_github_webhook_setup", "desktop")).toBe("github_webhook");
     expect(dev_app.host_tables.github_webhook!.network).toBeUndefined();

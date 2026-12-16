@@ -1,6 +1,6 @@
 // An X-Dev host as X-App's base app builds one, in this process on a throwaway database: the web server, or a desktop
 // daemon that lets other devices connect, its host tables answered by the tables a test hands in or by X-Dev's own
-// services, with an admin and a plain user signed in by token.
+// services, with the owner signed in by token.
 
 import { DatabaseSync } from "node:sqlite";
 
@@ -88,7 +88,7 @@ export async function build_test_host(options: TestHostOptions = {}) {
   const accounts = new AccountStore({ database: new DatabaseSync(":memory:"), app_name: app.name, token_prefix: "xf", owner_password: { hash: hash_password(password), identity: "root" } });
   const server: FastifyInstance = await build_server(app, { database: () => database, accounts, web_folder: options.web_folder ?? "/nonexistent", changes, backup_methods: options.backup_methods ?? no_backups, kind, ...(options.sync ? { sync: options.sync } : {}), services: () => services, routes: dev_routes, ...(options.https ? { https: options.https } : {}) });
   const token_of = async (device = "tests") => (await server.inject({ method: "POST", url: "/api/login", payload: { password, device } })).json().token as string;
-  const admin_token = await token_of();
+  const owner_token = await token_of();
   const as = (token: string) => (request: InjectOptions) => server.inject({ ...request, headers: { ...request.headers, authorization: `Bearer ${token}` } });
   return {
     server,
@@ -97,8 +97,8 @@ export async function build_test_host(options: TestHostOptions = {}) {
     notices,
     services,
     store: bind_methods(() => database, () => changes.announce_change()),
-    admin_token,
-    admin: as(admin_token),
+    owner_token,
+    owner: as(owner_token),
     stop: async () => {
       await server.close();
       await services.stop();

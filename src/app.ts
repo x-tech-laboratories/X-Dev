@@ -63,11 +63,11 @@ export const app = define_app({
   local_mcp: { default_port: 3921 },
   desktop_settings: notice_switches,
   host_tables: {
-    // The stage files, on every host, for an admin.
+    // The stage files, on every host, for the signed-in owner.
     stages: { hosts: ["server", "desktop"], api: stages_api },
     // The runner, only where a desktop daemon holds the checkouts and runs the agents.
     runner: { hosts: ["desktop"], api: runner_api },
-    // GitHub's webhook: its address, secret and registration, for an admin.
+    // GitHub's webhook: its address, secret and registration, for the signed-in owner.
     github_webhook: { hosts: ["server", "desktop"], api: webhooks_api },
   },
   remote_access: true,

@@ -12,7 +12,7 @@ import { create_connections } from "@x-tech-laboratories/x-app/connections";
 import { create_daemon_link } from "@x-tech-laboratories/x-app/daemon_link";
 
 import type { Run } from "../src/shared/runs/model.ts";
-import { admin, repository, start_test_daemon, type TestDaemon } from "./helpers/daemon.ts";
+import { owner, repository, start_test_daemon, type TestDaemon } from "./helpers/daemon.ts";
 import { memory_connection_storage } from "@x-tech-laboratories/x-app/connection_protocol";
 import { self_signed_certificate, temp_folder } from "@x-tech-laboratories/x-app/test_helpers";
 
@@ -37,10 +37,10 @@ afterEach(async () => {
 // Device
 // ============================================================================
 
-// A device that signs in to the daemon as the admin, then sends its calls and follows its events through daemon_link.
+// A device that signs in to the daemon as the owner, then sends its calls and follows its events through daemon_link.
 async function connect(address: string) {
   const connections = create_connections({ storage: memory_connection_storage(), offers_local: false, device_name: "Test laptop" });
-  await connections.methods.add_connection(address, admin, "Workstation");
+  await connections.methods.add_connection(address, owner, "Workstation");
   const link = create_daemon_link({ connections, socket_path: "/nonexistent/daemon.sock" });
   const events: string[] = [];
   stop_following = link.follow_events("/api/events", (event) => void events.push(event));
@@ -94,7 +94,7 @@ describe("a daemon on https with a self-signed certificate", () => {
 
     await expect(fetch(`${address}/api/abilities`)).rejects.toThrow();
     const untrusting = create_connections({ storage: memory_connection_storage(), offers_local: false, device_name: "Untrusting laptop" });
-    await expect(untrusting.methods.add_connection(address, admin)).rejects.toThrow(/did not answer: self[- ]signed certificate/);
+    await expect(untrusting.methods.add_connection(address, owner)).rejects.toThrow(/did not answer: self[- ]signed certificate/);
 
     const trust = create_certificate_trust({ file: join(temp_folder("trust"), "trusted-certificates.json"), use_in_node: true });
     const check = await trust.methods.check_certificate(address);

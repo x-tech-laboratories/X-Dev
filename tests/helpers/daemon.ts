@@ -1,5 +1,5 @@
 // A desktop daemon that lets other devices connect, as the base app runs X-Dev's: its database, stages and runner with
-// the stand-in claude and gh, served on a loopback port behind the sign-in for one admin, over https when given a
+// the stand-in claude and gh, served on a loopback port behind the sign-in for its owner, over https when given a
 // certificate.
 
 import { readFileSync } from "node:fs";
@@ -14,7 +14,7 @@ import { open_store } from "../../src/shared/store.ts";
 import { build_test_host, password } from "./host.ts";
 import { free_port, make_checkout, temp_folder } from "@x-tech-laboratories/x-app/test_helpers";
 
-export const admin = { name: "root", password };
+export const owner = { name: "root", password };
 export const repository = "x-tech-laboratories/X-Dev";
 export const fake_claude = join(import.meta.dirname, "..", "fixtures", "fake_claude.mjs");
 export const fake_gh = join(import.meta.dirname, "..", "fixtures", "fake_gh.mjs");
