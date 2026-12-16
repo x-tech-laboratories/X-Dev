@@ -18,9 +18,10 @@ their history) and three **host tables**: calls the hosts answer themselves rath
 Each is served at `/api/<table>/<call>`, described in OpenAPI and offered as MCP tools beside the data calls, and from
 the network or MCP only to the signed-in owner and its tokens. `src/server/services.ts` is X-Dev's work beside its calls, which the base app
 starts on either host: it answers the host tables, keeps the run notices, and on the desktop runs the runner, its run
-tools and the GitHub sync. From elsewhere and from MCP the runner goes through `src/server/remote_runner.ts`, which
+tools and the GitHub sync. From the local MCP endpoint the runner goes through `src/server/remote_runner.ts`, which
 refuses naming the programs X-Dev starts and loosening how the agents' actions are approved. `dev_routes` takes
-GitHub's deliveries at `/api/github/webhook` without a session.
+GitHub's deliveries at `/api/github/webhook` without a session, on the server alone, since a desktop daemon serves
+no routes on the network.
 
 ## One page, three hosts
 
@@ -31,9 +32,9 @@ and `page().github_webhook` are the host tables the host the page works on lets 
 
 | Host    | Where the data is                                   | How a call travels                                   | Sync                        |
 | ------- | --------------------------------------------------- | ---------------------------------------------------- | --------------------------- |
-| web     | the server's, or a desktop daemon's that lets other devices connect | `POST api/<table>/<method>` with the session's cookie | none; the browser is online |
-| desktop | `dev.db` in Electron's profile folder, or another computer's daemon | IPC to the main process, then the daemon's socket, or https with this device's token | the base app's peer sync in the daemon |
-| android | the daemon it connects to                           | `fetch` from the page with the phone's token (the base app's portal phone) | none; the daemon syncs |
+| web     | the server's                                        | `POST api/<table>/<method>` with the session's cookie | none; the browser is online |
+| desktop | `dev.db` in Electron's profile folder, or a server's | IPC to the main process, then the daemon's socket, or https with this device's token | the base app's peer sync in the daemon |
+| android | the server it connects to                           | `fetch` from the page with the phone's token (the base app's portal phone) | none; the server syncs |
 
 ## The desktop daemon
 
@@ -45,19 +46,16 @@ shows are kept in `desktop.json` beside the database. A profile other than the i
 
 ## Other devices
 
-A desktop daemon reaches other web UIs only once **Let other web UIs reach this daemon** is on: the base app's remote
-access, kept in `remote.json` with the owner's password hash in `remote-admins` (mode 600), serving the same calls and
-host tables on the network behind the sign-in, its tokens in `accounts.db`. An install has one owner and no other
-users or roles: a web UI signs in with the owner's password alone (`set_remote_password`), and other programs use
-tokens made on Your account or declared to the server. Who may connect changes only over the socket. CORS is open,
-as the phone calls from a page of its own with a token. The run tools' own server stays on 127.0.0.1 with a token per
-run, and is never reached through any of this.
+A desktop daemon is reached only from its own computer: the window over its socket, and programs through the local MCP
+endpoint on 127.0.0.1. It serves no calls on the network, so phones, browsers and other computers reach X-Dev only
+through a server, which signs them in as the owner (its tokens in `accounts.db`). CORS is open on the server, as the
+phone calls from a page of its own with a token. The run tools' own server stays on 127.0.0.1 with a token per run.
 
-The window works on this computer's daemon or another chosen under Settings → Connections; another one chosen reloads
+The window works on this computer's daemon or a server chosen under Settings → Connections; a server chosen reloads
 the window, and `daemon_is_here` then hides what needs this computer's screen, such as the folder dialog. The phone keeps
-no data: it works on a daemon chosen the same way. Notices about runs are worked out where the runs are, in
-`src/server/run_notices.ts`, and handed to the base app's `notify`: the daemon shows them on its computer, and every
-window and phone working on it from elsewhere shows them by its own switches.
+no data: it works on a server chosen the same way. Notices about runs are worked out where the runs are, in
+`src/server/run_notices.ts`, and handed to the base app's `notify`: the daemon shows them on its computer, and the
+server tells every window and phone working on it, each showing them by its own switches.
 
 A daemon's runner acts only on runs it started, which keep a folder under its `runs/`: a run that arrived by sync from
 another computer is not failed at start, answered, or discarded there.
@@ -171,8 +169,7 @@ the board.
 `src/server/run_notices.ts` checks after every run write, and every GitHub sync, how the runs under way and the open
 items' pull requests changed since the last check (`run_notices` and `checks_notices` in
 `src/shared/runs/notices.ts`), and hands each to the base app's `notify` with its kind, keyed by its item so a newer one
-replaces the older. The daemon shows the kinds `desktop.json` has on; a window or phone working on it from elsewhere
-shows them by its own switches. The server checks too when runs arrive by sync, for the pages and phones on it.
+replaces the older. The daemon shows the kinds `desktop.json` has on, and its window by the same switches. The server checks too when runs arrive by sync, for the pages and phones on it.
 
 ## History
 
@@ -189,7 +186,6 @@ with **Link a device** once both show the same code, and from then on each sends
 changes within seconds, takes theirs in the same round trip, passes on what it took from the others, and keeps
 working offline. Every call is sealed with both devices' keys, so sync needs no account or token. The calls travel
 over js-libp2p on port 23934 (`ports.peer`), TCP between daemons and the server and UDP for WebRTC-Direct; X-App keeps
-every app's sync port from 10000 to 32767, and X-Dev's moved there from 3934. A desktop daemon listens once the user
-lets other devices connect for sync (`sync-listening.json`), apart from the remote access that lets web UIs work on
-it. The phone keeps no data and does not sync.
+every app's sync port from 10000 to 32767, and X-Dev's moved there from 3934. A desktop daemon listens for sync once the user
+turns it on (`sync-listening.json`); sync is all it serves on the network. The phone keeps no data and does not sync.
 

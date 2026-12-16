@@ -51,47 +51,14 @@ function fake_runner() {
   } satisfies Record<keyof RunnerMethods, unknown>;
 }
 
-// A daemon that lets other devices connect, running agents where a runner is given, or a server that runs none.
-async function start(runner?: ReturnType<typeof fake_runner>) {
+// The web server, which runs no agents.
+async function start() {
   const stages = create_stage_files({ folder: mkdtempSync(join(tmpdir(), "x-dev-stages-")) }).methods;
-  host = await build_test_host({
-    kind: runner ? "desktop" : "server",
-    tables: { stages: { methods: stages }, ...(runner ? { runner: { methods: runner, elsewhere: remote_runner(runner as unknown as RunnerMethods) } } : {}) },
-  });
+  host = await build_test_host({ kind: "server", tables: { stages: { methods: stages } } });
   return { owner: host.owner, app: host.server };
 }
 
-describe("the runner over the network", () => {
-  it("answers only a signed-in owner", async () => {
-    const runner = fake_runner();
-    const { owner, app } = await start(runner);
-
-    expect((await app.inject({ method: "POST", url: "/api/runner/start_run", payload: ["item-1", {}] })).statusCode).toBe(401);
-    expect(runner.start_run).not.toHaveBeenCalled();
-
-    const started = await owner({ method: "POST", url: "/api/runner/start_run", payload: ["item-1", { stage: "plan" }] });
-    expect(started.json()).toBe("run-1");
-    expect(runner.start_run).toHaveBeenCalledWith("item-1", { stage: "plan" });
-  });
-
-  it("refuses the settings that pick which programs run and how freely", async () => {
-    const runner = fake_runner();
-    const { owner } = await start(runner);
-
-    for (const key of local_only_settings) {
-      const refused = await owner({ method: "POST", url: "/api/runner/set_runner_setting", payload: [key, "/tmp/elsewhere"] });
-      expect(refused.statusCode).toBeGreaterThanOrEqual(400);
-    }
-    expect((await owner({ method: "POST", url: "/api/runner/set_runner_setting", payload: ["describer_model", "haiku"] })).statusCode).toBe(204);
-    expect(runner.set_runner_setting).toHaveBeenCalledTimes(1);
-  });
-
-  it("tells the page whether it may run agents", async () => {
-    const { owner } = await start(fake_runner());
-
-    expect((await owner({ method: "POST", url: "/api/host/get_host_abilities", payload: [] })).json()).toEqual({ admin: true, tables: ["stages", "runner", "github_webhook"] });
-  });
-
+describe("the server over the network", () => {
   it("has no runner where none runs agents", async () => {
     const { owner } = await start();
 
@@ -99,11 +66,10 @@ describe("the runner over the network", () => {
     expect((await owner({ method: "POST", url: "/api/runner/get_runner", payload: [] })).statusCode).toBe(404);
   });
 
-  it("describes the runner and stage calls with the data calls", async () => {
-    const { owner } = await start(fake_runner());
+  it("describes the stage calls with the data calls", async () => {
+    const { owner } = await start();
 
     const paths = Object.keys((await owner({ method: "GET", url: "/api/openapi.json" })).json().paths as object);
-    expect(paths).toContain("/api/runner/start_run");
     expect(paths).toContain("/api/stages/save_stage");
     expect(paths).toContain("/api/call/list_items");
   });
@@ -141,6 +107,15 @@ describe("the remote runner", () => {
     expect(runner.start_run).toHaveBeenCalledWith("item-1", {});
     expect(runner.answer_run).toHaveBeenCalledWith("run-1", "Yes.");
     expect(() => remote.set_runner_setting("claude_program", "/bin/sh")).toThrow("only from X-Dev on the computer that runs the agents");
+  });
+
+  it("refuses the settings that pick which programs run and how freely, and takes the rest", () => {
+    const runner = fake_runner();
+    const remote = remote_runner(runner as unknown as RunnerMethods);
+
+    for (const key of local_only_settings) expect(() => remote.set_runner_setting(key as "claude_program", "/tmp/elsewhere")).toThrow(`${key} changes only`);
+    remote.set_runner_setting("describer_model", "haiku");
+    expect(runner.set_runner_setting).toHaveBeenCalledTimes(1);
   });
 });
 

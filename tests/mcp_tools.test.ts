@@ -90,9 +90,8 @@ function answer(result: Record<string, unknown>): { error: boolean; value: unkno
 }
 
 async function server_endpoint() {
-  const parts = await daemon_parts();
-  // A daemon that lets other devices connect, its runner refusing from elsewhere what only this computer may change.
-  host = await build_test_host({ kind: "desktop", database: parts.database, tables: { stages: { methods: parts.stages }, runner: { methods: parts.runner.methods, elsewhere: remote_runner(parts.runner.methods) } } });
+  const stages = create_stage_files({ folder: mkdtempSync(join(tmpdir(), "x-dev-stages-")) }).methods;
+  host = await build_test_host({ kind: "server", tables: { stages: { methods: stages } } });
   const server = host.server;
   await server.listen({ host: "127.0.0.1", port: 0 });
   const base = `http://127.0.0.1:${(server.server.address() as { port: number }).port}`;
@@ -100,14 +99,71 @@ async function server_endpoint() {
   const session = (await fetch(`${base}/api/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: "root", password }) })).headers.get("set-cookie")!.split(";")[0]!;
   const read_only = ((await (await fetch(`${base}/api/account/tokens`, { method: "POST", headers: { "content-type": "application/json", cookie: session }, body: JSON.stringify({ name: "reader", read_only: true }) })).json()) as { token: string }).token;
   const as = (token: string) => through_search((method: string, params?: unknown) => mcp(`${base}/api/mcp`, { authorization: `Bearer ${token}` }, method, params));
-  return { ...parts, owner: as(await sign_in()), reader: as(read_only), anyone: async () => (await fetch(`${base}/api/mcp`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" })).status };
+  return { owner: as(await sign_in()), reader: as(read_only), anyone: async () => (await fetch(`${base}/api/mcp`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" })).status };
+}
+
+// The desktop daemon's MCP on 127.0.0.1, turned on, its runner refusing what only this computer's window may change.
+async function local_endpoint() {
+  const settings_folder = mkdtempSync(join(tmpdir(), "x-dev-mcp-"));
+  const parts = await daemon_parts();
+  const services = { tables: { stages: { methods: parts.stages }, runner: { methods: parts.runner.methods, elsewhere: remote_runner(parts.runner.methods) } }, stop: () => undefined };
+  const tools = mcp_tools(dev_app, { kind: "desktop", from_network: true, is_admin: () => true }, () => services, () => parts.database, () => undefined);
+  local = create_local_mcp({ name: "x-dev", version: "0.0.0", instructions: mcp_instructions, api: tools.api, is_read_only, settings_file: join(settings_folder, "mcp.json"), default_port: 0, call: (method, args) => tools.call(method, args) });
+  await local.start();
+  return { ...parts, local };
+}
+
+// Turns the local endpoint on and gives back a client for it.
+async function turn_on(endpoint: LocalMcp) {
+  endpoint.methods.set_local_mcp_settings({ enabled: true, port: 0 });
+  await endpoint.start();
+  const status = await endpoint.methods.get_local_mcp_status();
+  return { status, client: through_search((method: string, params?: unknown) => mcp(status.url, {}, method, params)) };
 }
 
 describe("the server's MCP endpoint", () => {
-  it("offers every control, the reads marked read-only and the ones that act on the host saying so", async () => {
+  it("offers the data and stage calls but no runner, the reads marked read-only", async () => {
     const { owner } = await server_endpoint();
 
-    const tools = (await owner("tools/list")).tools as { name: string; description: string; annotations: { readOnlyHint: boolean } }[];
+    const tools = (await owner("tools/list")).tools as { name: string; annotations: { readOnlyHint: boolean } }[];
+    const by_name = new Map(tools.map((tool) => [tool.name, tool]));
+    for (const name of [...Object.keys(dev_api), ...Object.keys(stages_api)]) expect(by_name.has(name), name).toBe(true);
+    for (const name of Object.keys(runner_api)) expect(by_name.has(name), name).toBe(false);
+    for (const name of ["list_items", "get_run", "list_stages", "get_stage"]) expect(by_name.get(name)!.annotations.readOnlyHint, name).toBe(true);
+    expect(by_name.get("save_stage")!.annotations.readOnlyHint).toBe(false);
+  });
+
+  it("lets a read-only token read and nothing else, and refuses no token at all", async () => {
+    const { reader, anyone } = await server_endpoint();
+
+    expect(answer(await reader("tools/call", { name: "list_items", arguments: {} })).value).toEqual([]);
+    expect(answer(await reader("tools/call", { name: "save_item", arguments: { item: { title: "Nope", repository: "x-tech-laboratories/X-Dev" } } })).error).toBe(true);
+    expect(await anyone()).toBe(401);
+  });
+
+  it("tells a client to add an item first", () => {
+    expect(mcp_instructions).toMatch(/^To add an item, call add_item/);
+  });
+});
+
+describe("the desktop daemon's local MCP endpoint", () => {
+  it("is off until turned on, then listens on 127.0.0.1 alone and adds an item with its issue", async () => {
+    const { local: endpoint } = await local_endpoint();
+    expect((await endpoint.methods.get_local_mcp_status()).state).toBe("off");
+
+    const { status, client: local_mcp } = await turn_on(endpoint);
+    expect(status.url).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/mcp$/);
+
+    const added = answer(await local_mcp("tools/call", { name: "add_item", arguments: { input: { title: "Swimlanes on the board", repository: make_checkout() } } }));
+    expect(added.value).toMatchObject({ repository: "x-tech-laboratories/X-Dev", issue: { number: 42 } });
+    const refused = answer(await local_mcp("tools/call", { name: "set_runner_setting", arguments: { key: "claude_program", value: "/bin/sh" } }));
+    expect(refused.error).toBe(true);
+  });
+
+  it("offers every control, the reads marked read-only and the ones that act on the host saying so", async () => {
+    const { client } = await turn_on((await local_endpoint()).local);
+
+    const tools = (await client("tools/list")).tools as { name: string; description: string; annotations: { readOnlyHint: boolean } }[];
     const by_name = new Map(tools.map((tool) => [tool.name, tool]));
     for (const name of [...Object.keys(dev_api), ...Object.keys(stages_api), ...Object.keys(runner_api)]) expect(by_name.has(name), name).toBe(true);
     for (const name of ["list_items", "get_run", "list_proposals", "list_run_summaries", "get_changes", "get_file_change", "list_stages", "get_stage", "get_runner"]) expect(by_name.get(name)!.annotations.readOnlyHint, name).toBe(true);
@@ -117,13 +173,14 @@ describe("the server's MCP endpoint", () => {
   });
 
   it("adds an item from a checkout's folder as the form does, opening its issue, then runs it and answers its question", async () => {
-    const { owner, database } = await server_endpoint();
+    const parts = await local_endpoint();
+    const { client: owner } = await turn_on(parts.local);
     const checkout = make_checkout();
 
     const added = answer(await owner("tools/call", { name: "add_item", arguments: { input: { title: "Swimlanes on the board", repository: checkout, body: "One lane per repository. ASK STATUS" } } }));
     expect(added).toMatchObject({ error: false, value: { repository: "x-tech-laboratories/X-Dev", issue: { number: 42, opened: true }, checkout_added: true, problem: "" } });
     const id = (added.value as { id: string }).id;
-    const store = bind_methods(() => database, () => undefined);
+    const store = bind_methods(() => parts.database, () => undefined);
     expect(store.get_item(id)).toMatchObject({ title: "Swimlanes on the board", repository: "x-tech-laboratories/X-Dev", issue_number: 42, stage: "triage" });
 
     const run_id = answer(await owner("tools/call", { name: "start_run", arguments: { item_id: id, options: { stage: "plan" } } })).value as string;
@@ -136,47 +193,11 @@ describe("the server's MCP endpoint", () => {
     expect(store.get_run(run_id)).toMatchObject({ state: "done", answers: "Lanes" });
   });
 
-
-  it("lets a read-only token read and nothing else, and refuses no token at all", async () => {
-    const { reader, anyone } = await server_endpoint();
-
-    expect(answer(await reader("tools/call", { name: "list_items", arguments: {} })).value).toEqual([]);
-    expect(answer(await reader("tools/call", { name: "save_item", arguments: { item: { title: "Nope", repository: "x-tech-laboratories/X-Dev" } } })).error).toBe(true);
-    expect(await anyone()).toBe(401);
-  });
-
   it("refuses to loosen permissions or name another program", async () => {
-    const { owner } = await server_endpoint();
+    const { client: owner } = await turn_on((await local_endpoint()).local);
 
     const refused = answer(await owner("tools/call", { name: "set_runner_setting", arguments: { key: "permission_mode", value: "bypassPermissions" } }));
     expect(refused).toMatchObject({ error: true, value: expect.stringContaining("only from X-Dev on the computer that runs the agents") });
     expect(runner!.methods.get_runner().settings.permission_mode).toBe("auto");
-  });
-
-  it("tells a client to add an item first", () => {
-    expect(mcp_instructions).toMatch(/^To add an item, call add_item/);
-  });
-});
-
-describe("the desktop daemon's local MCP endpoint", () => {
-  it("is off until turned on, then listens on 127.0.0.1 alone and adds an item with its issue", async () => {
-    const parts = await daemon_parts();
-    const settings_file = join(mkdtempSync(join(tmpdir(), "x-dev-mcp-")), "mcp.json");
-    const services = { tables: { stages: { methods: parts.stages }, runner: { methods: parts.runner.methods, elsewhere: remote_runner(parts.runner.methods) } }, stop: () => undefined };
-    const tools = mcp_tools(dev_app, { kind: "desktop", from_network: true, is_admin: () => true }, () => services, () => parts.database, () => undefined);
-    local = create_local_mcp({ name: "x-dev", version: "0.0.0", instructions: mcp_instructions, api: tools.api, is_read_only, settings_file, default_port: 0, call: (method, args) => tools.call(method, args) });
-    await local.start();
-    expect((await local.methods.get_local_mcp_status()).state).toBe("off");
-
-    local.methods.set_local_mcp_settings({ enabled: true, port: 0 });
-    await local.start();
-    const status = await local.methods.get_local_mcp_status();
-    expect(status.url).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/mcp$/);
-
-    const local_mcp = through_search((method: string, params?: unknown) => mcp(status.url, {}, method, params));
-    const added = answer(await local_mcp("tools/call", { name: "add_item", arguments: { input: { title: "Swimlanes on the board", repository: make_checkout() } } }));
-    expect(added.value).toMatchObject({ repository: "x-tech-laboratories/X-Dev", issue: { number: 42 } });
-    const refused = answer(await local_mcp("tools/call", { name: "set_runner_setting", arguments: { key: "claude_program", value: "/bin/sh" } }));
-    expect(refused.error).toBe(true);
   });
 });

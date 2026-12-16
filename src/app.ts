@@ -70,7 +70,6 @@ export const app = define_app({
     // GitHub's webhook: its address, secret and registration, for the signed-in owner.
     github_webhook: { hosts: ["server", "desktop"], api: webhooks_api },
   },
-  remote_access: true,
   phone: "portal",
 });
 

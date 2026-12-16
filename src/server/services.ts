@@ -70,10 +70,9 @@ export async function dev_services(context: HostContext): Promise<HostServices> 
   let runner: ReturnType<typeof create_runner> | null = null;
   const gh_program = (): string => runner!.methods.get_runner().settings.gh_program;
   const run_tools = create_run_tools({ database, after_write: after_run_write, on_asked: (run_id) => runner!.mark_asked(run_id) });
-  // Each item's issue follows its runs; a repository whose webhooks reach this computer, directly or through the
-  // server, is polled only every five minutes.
+  // Each item's issue follows its runs; a repository whose webhooks reach the server is polled only every five minutes.
   const github = create_github_sync({ database, program: gh_program, after_write: after_run_write, stage_label, quiet_repository: (repository) => webhooks.heard_recently(repository) });
-  // GitHub's deliveries to this computer, or to the server it syncs with, sync the items they name within seconds.
+  // GitHub's deliveries to the server it syncs with sync the items they name within seconds.
   const webhook_sync = create_webhook_sync({ database, sync_item: (item_id, options) => github.sync_item(item_id, options) });
   const webhooks: GitHubWebhooks = create_github_webhooks({ database, secret_file, settings_file, after_write: () => context.wrote(), program: gh_program, on_targets: (targets) => void webhook_sync.sync_targets(targets) });
   runner = create_runner({ database, stages: stage_files.methods, run_tools, folder: context.profile, after_write: after_run_write, github });
@@ -85,7 +84,7 @@ export async function dev_services(context: HostContext): Promise<HostServices> 
   return {
     tables: {
       stages: { methods: stage_files.methods },
-      // From elsewhere, and from MCP, the runner refuses picking programs and loosening how actions are approved.
+      // From MCP the runner refuses picking programs and loosening how actions are approved.
       runner: { methods: runner.methods, elsewhere: remote_runner(runner.methods) },
       github_webhook: { methods: webhooks.methods },
     },
@@ -106,7 +105,7 @@ export async function dev_services(context: HostContext): Promise<HostServices> 
 
 // ── Routes ───────────────────────────────────────────────────────────────────
 
-// GitHub posts its deliveries without a session; the signature over the raw body is what lets one in.
+// GitHub posts its deliveries to the server without a session; the signature over the raw body is what lets one in.
 export const dev_routes: AppRoutes = {
   open_paths: [webhook_path],
   register: async (server, services) => {

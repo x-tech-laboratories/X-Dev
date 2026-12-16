@@ -165,7 +165,7 @@ describe("two daemons paired with the server", () => {
 // A daemon in between
 // ============================================================================
 
-describe("a daemon that lets another connect and is paired with the server", () => {
+describe("a daemon another device syncs through, paired with the server", () => {
   let chain_count = 0;
 
   // The far device reaches only the daemon in the middle, which reaches only the server.

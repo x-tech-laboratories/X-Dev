@@ -1,6 +1,6 @@
 // X-Dev's notices about runs and pull requests: after each change it compares them with how they looked before and
 // hands what is new to the base app's notify, which shows each kind where its switch is on, here and on every window
-// and phone working on this host from elsewhere.
+// and phone working on this host.
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 

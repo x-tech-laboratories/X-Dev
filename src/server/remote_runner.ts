@@ -1,5 +1,4 @@
-// The runner as a caller on another device reaches it: everything the page does, except naming the programs X-Dev starts
-// and loosening how the agents' actions are approved, which only this computer's own user may change.
+// The runner as an MCP client reaches it: all the page does but naming programs or loosening how actions are approved.
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 

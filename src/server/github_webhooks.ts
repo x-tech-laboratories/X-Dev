@@ -1,5 +1,5 @@
-// GitHub's webhooks on whichever host GitHub can reach, the server or a desktop daemon that lets other devices connect: a
-// delivery signed with the host's secret is kept as its repository's latest, and where the GitHub sync runs it looks at
+// GitHub's webhooks, taken on the server alone, since a desktop daemon serves no routes on the network.
+// A delivery signed with the host's secret is kept as its repository's latest, and where the GitHub sync runs it looks at
 // the items the delivery names at once, a burst of deliveries making one sync per item. The secret is made here, kept in
 // a file only its user may read, and given out only by the owner's explicit show_github_webhook_setup.
 

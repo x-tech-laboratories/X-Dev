@@ -7,10 +7,9 @@ coding agent run per stage. You start each stage yourself; each run sees only wh
 report for the next one. [docs/design.md](docs/design.md) sets out the whole design.
 
 It runs as a desktop app whose daemon, "This computer", holds the checkouts and the Claude login and runs the agents.
-That daemon can let other devices connect: a browser, the Android app and the desktop app on another computer then work
-on it as a remote daemon, signed in with the owner's password, and can start and answer runs there. It also runs as a web server, and
-the desktop app's data syncs with a server, so items, runs and reports are alike everywhere while worktrees and stage
-files stay on the computer that runs the agents.
+That daemon is reached only from its own computer. It also runs as a web server, which a browser, the Android app and
+the desktop app on another computer work on, and the desktop app's data syncs with a server, so items, runs and reports
+are alike everywhere while worktrees and stage files stay on the computer that runs the agents.
 
 What it does so far:
 
@@ -94,7 +93,7 @@ npm run dev               # the desktop app, with its profile in dev-data/deskto
 `npm run build` type-checks and builds the page into `out/web`; `npm start` serves it. `npm run build:desktop` builds
 the desktop app into `out/`, `npm run dist` packs its AppImage and Flatpak bundle, and `npm run build:android` builds
 the phone's page and makes or updates the Capacitor project in `android/` through X-App's `x-app-android` (build the
-app itself in `nix develop ./nix#android`). The phone keeps no data of its own: it works on the daemon it connects to.
+app itself in `nix develop ./nix#android`). The phone keeps no data of its own: it works on the X-Dev server it connects to.
 
 Every push to `main` is published as the latest GitHub release, `v<version>.<run>`, with the APK, the AppImage and the
 Flatpak bundle, which Obtainium follows.
@@ -128,9 +127,9 @@ owner may change them. A dev run (`npm run dev`, `npm run dev:server`) keeps its
 
 ## Runs
 
-Runs start on the daemon that holds the checkouts: from its own desktop app, or from any device connected to it (see
-[Other devices](#other-devices)). On the **Repositories** page choose each checkout's folder, or type its path from a
-browser, a phone or a window connected from another computer; an item's first run makes its worktree there, at
+Runs start on the daemon that holds the checkouts, from its own desktop app or from a program using its local MCP
+endpoint (see [Other devices](#other-devices)). On the **Repositories** page choose each checkout's folder; an item's
+first run makes its worktree there, at
 `.claude/worktrees/item-<issue or id>` on the branch `worktree-item-<issue or id>`, from the latest default branch.
 **Settings → Pipeline → Runs** sets how the agents' actions are approved where neither the stage nor the run picks a
 mode (auto, checking each one, unless set), the
@@ -159,8 +158,8 @@ workflow run, issue or issue comment event makes X-Dev sync the items it names w
 making one sync per item. Polling stays as the fallback, every five minutes for a repository that delivered something
 in the last half hour.
 
-**Settings → Pipeline → Webhooks**, for the owner, sets them up on whichever host GitHub can reach: the server, or a
-desktop daemon with **Let other web UIs reach this daemon** on and a public address. Enter that address, such as
+**Settings → Pipeline → Webhooks** on the server, for the owner, sets them up; a desktop daemon serves nothing on the
+network, so it takes no deliveries itself. Enter the server's public address, such as
 `https://dev.example.org`, press **Create Secret**, then **Show Setup** for what to enter on the repository's
 **Settings → Webhooks → Add webhook** page: the payload URL (`<address>/api/github/webhook`), the content type
 `application/json`, the secret, and the events to tick under "Let me select individual events". On the computer that
@@ -177,7 +176,8 @@ it back except **Show Setup** (`show_github_webhook_setup`), and **Replace Secre
 must then be given.
 
 The server runs no GitHub sync itself: a delivery it takes syncs to the desktop daemons, which sync the items it names.
-A desktop-only X-Dev behind a home router or NAT that GitHub cannot reach receives no webhooks and keeps polling.
+Only the server takes GitHub's deliveries; a desktop daemon gets them through the server it syncs with, or without
+one keeps polling.
 
 ## Gates and x-dev-check
 
@@ -210,28 +210,18 @@ daemon's log is `~/.local/state/x-dev/daemon.log`.
 
 The daemon tells you, through desktop notifications, when a run finishes, fails, asks questions or makes proposals,
 and when the checks on an item's pull request finish; clicking one opens the item. **Settings → This device → Desktop
-app** turns each kind on or off for this computer, and the Android app's **Settings → Notifications** for the phone. A window connected to another computer's daemon shows that daemon's notices
+app** turns each kind on or off for this computer, and the Android app's **Settings → Notifications** for the phone. A window connected to an X-Dev server shows that server's notices
 itself, by the same switches. The Android app shows them while it is open or in the background, since a phone has no
 daemon of its own; once Android has closed it, nothing arrives until it opens again. A browser shows none.
 
 ## Other devices
 
-**Daemon settings**, in the desktop app on the computer that holds the checkouts, turns on **Let other web UIs reach
-this daemon**: the daemon then also listens on the address and port given there (0.0.0.0:7760 unless set), behind the
-same sign-in as the web server, and serves the page to a browser. Set the **Owner password** there first, at least 10
-characters; it is kept hashed in `remote-admins` in the profile folder, readable by you alone. An install has one owner
-and no other users: there is no guest and no second admin. The daemon serves https with a certificate of its own, which
-a browser or phone asks to trust the first time by the fingerprint shown there, or with your own certificate and key
-file.
-
-Another computer's desktop app, or the Android app, adds the daemon under **Settings → Connections** with its address
-and the owner password, which gives the device a token of its own, listed on **Your account**; the desktop app then
-switches between This computer and the daemons it knows there, and opens on the one it used last. A device signed in
-there can do everything the computer's own window does: see the board, items, runs and reports live,
-add and describe items, start a run, answer a waiting run, send an item back, discard a run, take or drop proposals,
-edit stage files, and add checkouts by typing their path. It cannot change which `claude` and `gh` programs the daemon
-starts or how freely their actions are approved, which change only on that computer; signing `gh` in from elsewhere
-gives the code to enter on GitHub's device page from that device. Its MCP endpoint offers the same, as [Other programs](#other-programs-the-api-and-mcp) sets out.
+A desktop daemon is reached only from its own computer: its window over the daemon's socket, and programs through its
+local MCP endpoint on 127.0.0.1. It serves nothing else on the network but sync. Phones, browsers and other computers
+reach X-Dev only through an X-Dev server: the Android app, or another computer's desktop app, adds the server under
+**Settings → Connections** with its address and the owner password, which gives the device a token of its own, listed
+on **Your account**. The server runs no agents: a run is started and answered from the desktop app on the computer
+that holds the checkouts, and its items, runs and reports reach the server, and every device on it, by sync.
 
 A run started on one computer is answered, stopped and discarded only through the daemon that started it, which holds
 its worktree and session; a copy that synced the run says so when asked.
@@ -261,7 +251,6 @@ belongs to that device or server and is never synced.
 
 - **Desktop:** in `backups/` beside the database in the profile folder. A restore backs up the current data first and
   stops sync, so you choose again which copy wins.
-- **Another computer's daemon:** the owner connected to it sees and takes its backups as on that computer.
 - **Server:** in `backups_folder`. Only the signed-in owner sees them. A restore from the page backs up the current data first,
   then the server stops and its service starts it again on the backup; every device then chooses which copy wins.
 
@@ -274,9 +263,9 @@ Changes older than **Settings → General → History** (180 days unless set) ar
 
 ## Other programs: the API and MCP
 
-Every control of the page is open to other programs, such as another Claude Code session, on the server and on a desktop
-daemon that lets other devices connect, behind a token made on **Your account** and sent as
-`Authorization: Bearer <token>`:
+Every control of the page is open to other programs, such as another Claude Code session, on the server behind a token
+made on **Your account** and sent as `Authorization: Bearer <token>`. The runner's calls, which only a desktop daemon
+has, are reached through that daemon's local MCP endpoint alone (below):
 
 - **API:** `POST /api/call/<method>` for the data, `/api/stages/<method>` for the stage files, `/api/runner/<method>`
   for runs, checkouts and GitHub, and `/api/github_webhook/<method>` for GitHub's webhooks, with the arguments as a JSON list in order; the data calls also take them by name as a

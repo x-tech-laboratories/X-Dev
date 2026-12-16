@@ -34,5 +34,4 @@ export const dev_pages: AppPages & { app: App } = {
   settings_categories: pipeline_categories,
   use_chrome: (parts) => ({ contained: (parts[0] === "items" || parts[0] === undefined) && is_layout(parts.slice(1)) || parts[0] === "board" }),
   phone_notifications: async () => (await import("@capacitor/local-notifications")).LocalNotifications,
-  remote_access_reach: "Phones, browsers and other computers sign in with the owner password below and can start runs here with this computer's rights.",
 };
