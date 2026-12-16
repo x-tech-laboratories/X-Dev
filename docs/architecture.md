@@ -5,7 +5,7 @@
 X-Dev describes itself once in `src/app.ts`, a `define_app` from X-App, and X-App's base app runs it everywhere: the
 web server (`src/server/main.ts`), the desktop daemon (`src/daemon/main.ts`), the window (`src/main/index.ts`), the
 preload and the page (`src/web/main.tsx` on `src/web/pages.tsx`). Each entry point is one call into X-App. `src/app.ts`
-names the ports (7760 for the server, 3934 for a desktop's sync, 3921 for its local MCP), the database file `dev.db`,
+names the ports (7760 for the server, 23934 (TCP and UDP) for a desktop's libp2p sync, 3921 for its local MCP), the database file `dev.db`,
 the `xf_` token prefix, the `x-dev://` links, the desktop's notice switches, the features (items, runs, webhooks and
 their history) and three **host tables**: calls the hosts answer themselves rather than on the database.
 

@@ -51,7 +51,7 @@ export const app = define_app({
   data_name: "items",
   database_file: "dev.db",
   backup_prefix: "dev",
-  ports: { server: 7760, peer: 3934 },
+  ports: { server: 7760, peer: 23934 },
   server_example: "https://dev.example.org",
   features: [items_feature, runs_feature, webhooks_feature, history_feature],
   settings_descriptions: { get_settings: "Every setting by key, such as history_days, the ones never set at their defaults." },
