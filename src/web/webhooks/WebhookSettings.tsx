@@ -84,7 +84,7 @@ export function WebhookSettings({ webhooks, runner }: { webhooks: Client<Webhook
         const now = Date.now();
         return (
           <>
-            <SettingRow label="Public address" hint="The address GitHub reaches this X-Dev at, such as https://dev.example.org. A desktop X-Dev that GitHub cannot reach, such as one behind a home router, keeps polling instead." as_label>
+            <SettingRow label="Public address" hint="The address GitHub reaches this X-Dev at, such as https://dev.example.org. Only an X-Dev server takes GitHub's deliveries; a desktop X-Dev hears them through the server it syncs with, or keeps polling." as_label>
               <CommitInput aria-label="Public address" type="url" spellCheck={false} placeholder="https://dev.example.org" value={found.public_url} on_commit={(event) => void attempt(() => webhooks.set_github_webhook_url(event.currentTarget.value)).then(saved)} />
             </SettingRow>
             <SettingRow label="Payload URL" hint="What to enter as the hook's Payload URL on GitHub.">

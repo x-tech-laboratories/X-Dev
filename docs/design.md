@@ -321,8 +321,7 @@ Other backends, such as OpenCode, can be added as plugins later.
 - Review opens the pull request with `Closes #<n>`. X-Dev finds it from the item's branch after each
   run and keeps its state and checks; the item page shows them. `CyclePoller` looks again every half
   minute while checks run and every five minutes otherwise.
-- GitHub's webhooks make that at once. `POST /api/github/webhook` on the server, or on a desktop
-  daemon that lets other devices connect, takes `ping`, `pull_request`, `check_suite`, `check_run`,
+- GitHub's webhooks make that at once. `POST /api/github/webhook`, on the server alone, takes `ping`, `pull_request`, `check_suite`, `check_run`,
   `status`, `workflow_run`, `issues` and `issue_comment`, with no session: X-App `server/forge_webhook`
   checks `X-Hub-Signature-256` over the raw body in constant time against the host's secret, refuses
   anything unsigned with 401, turns away an address that keeps failing, and answers other events with
@@ -336,8 +335,8 @@ Other backends, such as OpenCode, can be added as plugins later.
   desktop profile, never in the synced data or a log, and given back only by the owner's explicit
   `show_github_webhook_setup`. Settings → Pipeline → Webhooks shows the payload URL, content type and
   events, makes and replaces the secret, adds the hook through `gh api` with the secret on standard
-  input where the host runs gh, and lists the latest delivery per repository. A desktop-only X-Dev
-  behind NAT that GitHub cannot reach gets no deliveries and keeps polling.
+  input where the host runs gh, and lists the latest delivery per repository. A desktop daemon takes
+  no deliveries itself: it hears them through the server it syncs with, or without one keeps polling.
 - Every write goes through `gh` after the run has ended and never fails it: what went wrong is kept
   on the item and shown there, and the next run, the next poll or **Sync to GitHub** tries again.
   Reports and the sheet pass the `secrets` check first and are held back when they fail it.
@@ -419,8 +418,8 @@ proposals; a pull request's checks finished.
 
 A personal app, as the Application Standard sets out for X-Tasks: a local daemon ("This computer")
 on the machine that holds the repositories and the Claude login, with the desktop, web and Android
-apps as UIs onto it. Android and other computers connect to it as a remote daemon. Items, runs and
-reports sync; worktrees and stage files stay on the machine that runs the agents.
+apps as UIs onto it, the daemon reached only from its own computer. Android and other computers work on
+an X-Dev server instead. Items, runs and reports sync; worktrees and stage files stay on the machine that runs the agents.
 
 ## Built from X-App
 
@@ -500,9 +499,8 @@ five cents in all, through a Node script that spoke the protocol the runner spea
 
 ## Checked for milestone 7
 
-- A daemon that lets other devices connect, signing in, the runner's calls through it with the owner check, the
-  settings it refuses from elsewhere and the open CORS are tested with Fastify on 127.0.0.1 and a stand-in runner that
-  starts nothing; a real run started from another device was not tried.
+- A desktop daemon no longer lets other devices connect; the server's sign-in and open CORS are tested with Fastify
+  on 127.0.0.1, and the runner's refusals from MCP through its local endpoint.
 - Two daemons and a server, each on its own loopback port and throwaway database, converge on items, runs with their
   questions, answers and reports, and proposals changed on each side; a run synced from the other daemon is not failed
   at start, answered or discarded there. A daemon that serves sync to another device and syncs with a server passes the
@@ -516,9 +514,6 @@ five cents in all, through a Node script that spoke the protocol the runner spea
   over `adb reverse` with plain http to localhost and stand-ins for `claude` and `gh`: adding the daemon, the board in
   the phone layout, starting a run, answering its question, and a run's notice arriving with the app in the background
   and opening the item when tapped. A real phone was not tried.
-- A daemon on https with a self-signed certificate made by openssl is refused until the device trusts it, then signs
-  in as the owner, adds an item, runs its stage with stand-ins for `claude` and `gh`, answers it and follows the event
-  stream, all over loopback; plain http does the same. Another computer on a real network was not tried.
 - Every control is an MCP tool on the server and on the daemon's local endpoint; adding an item from a checkout's
   folder, opening its issue, starting its run and answering its question are tested through the MCP endpoints
   themselves, with stand-ins for `claude` and `gh`.

@@ -1,6 +1,4 @@
-// An X-Dev host as X-App's base app builds one, in this process on a throwaway database: the web server, or a desktop
-// daemon that lets other devices connect, its host tables answered by the tables a test hands in or by X-Dev's own
-// services, with the owner signed in by token.
+// An X-Dev host's network server as X-App's base app builds one, on a throwaway database, the owner signed in by token.
 
 import { DatabaseSync } from "node:sqlite";
 
@@ -68,7 +66,6 @@ export interface TestHostOptions {
   tables?: Record<string, ServedTable>;
   // What X-Dev's routes take from the services beside the tables, such as GitHub's webhooks.
   own?: unknown;
-  https?: { cert: Buffer; key: Buffer };
   web_folder?: string;
   sync?: Parameters<typeof build_server>[1]["sync"];
   backup_methods?: Parameters<typeof build_server>[1]["backup_methods"];
@@ -86,7 +83,7 @@ export async function build_test_host(options: TestHostOptions = {}) {
   const { context, changes, notices } = host_context(database, kind, profile, { stages_folder: `${profile}/stages` });
   const services: HostServices = options.tables ? { tables: options.tables, own: options.own, stop: () => undefined } : await dev_services(context);
   const accounts = new AccountStore({ database: new DatabaseSync(":memory:"), app_name: app.name, token_prefix: "xf", owner_password: { hash: hash_password(password), identity: "root" } });
-  const server: FastifyInstance = await build_server(app, { database: () => database, accounts, web_folder: options.web_folder ?? "/nonexistent", changes, backup_methods: options.backup_methods ?? no_backups, kind, ...(options.sync ? { sync: options.sync } : {}), services: () => services, routes: dev_routes, ...(options.https ? { https: options.https } : {}) });
+  const server: FastifyInstance = await build_server(app, { database: () => database, accounts, web_folder: options.web_folder ?? "/nonexistent", changes, backup_methods: options.backup_methods ?? no_backups, kind, ...(options.sync ? { sync: options.sync } : {}), services: () => services, routes: dev_routes });
   const token_of = async (device = "tests") => (await server.inject({ method: "POST", url: "/api/login", payload: { password, device } })).json().token as string;
   const owner_token = await token_of();
   const as = (token: string) => (request: InjectOptions) => server.inject({ ...request, headers: { ...request.headers, authorization: `Bearer ${token}` } });

@@ -1,6 +1,6 @@
 // The desktop app's daemon as a process, started as the window starts it: the page's calls over its socket, the stage
 // files, the runner running a stage with the stand-in claude, the notice it shows when the run ends, backups, its own
-// settings, letting other devices connect, change events between windows, one daemon per database, and stopping.
+// settings, the webhook's settings, change events between windows, one daemon per database, and stopping.
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
@@ -13,13 +13,13 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { call_daemon, follow_daemon_events } from "@x-tech-laboratories/x-app/local_daemon";
 
 import { fake_claude, fake_gh, repository } from "./helpers/daemon.ts";
-import { fetch_own_daemon, free_port, make_checkout, temp_folder } from "@x-tech-laboratories/x-app/test_helpers";
+import { make_checkout, temp_folder } from "@x-tech-laboratories/x-app/test_helpers";
 
 // ── Paths ────────────────────────────────────────────────────────────────────
 
 // The daemon's call tables by what they hold; on X-App's base app the backups moved from /api/device/ to /api/backups/
 // and listening from /api/listening/ to /api/peer_listening/.
-const paths = { backups: "/api/backups/", listening: "/api/peer_listening/", device: "/api/device/", daemon: "/api/daemon/", stages: "/api/stages/", runner: "/api/runner/", remote: "/api/remote/", webhook: "/api/github_webhook/" };
+const paths = { backups: "/api/backups/", listening: "/api/peer_listening/", device: "/api/device/", daemon: "/api/daemon/", stages: "/api/stages/", runner: "/api/runner/", webhook: "/api/github_webhook/" };
 
 // ── Process ──────────────────────────────────────────────────────────────────
 
@@ -123,9 +123,9 @@ describe("the daemon process", () => {
     expect(existsSync(join(stages_folder, "stage-plan.md"))).toBe(true);
   });
 
-  it("keeps who may connect from elsewhere, off at first", async () => {
-    expect(await call(`${paths.remote}get_remote_access`)).toMatchObject({ settings: { enabled: false }, listening: "" });
+  it("answers the webhook's settings but offers no way for other devices to connect", async () => {
     expect(await call(`${paths.webhook}get_github_webhook`)).toBeTypeOf("object");
+    await expect(call("/api/remote/get_remote_access")).rejects.toThrow();
   });
 
   it("tells every other window of a change, but not the one that made it", async () => {
@@ -147,27 +147,6 @@ describe("the daemon process", () => {
     await new Promise((resolve) => setTimeout(resolve, 300));
     expect(seen.maker).not.toContain("changed");
     for (const stop of stops) stop();
-  });
-
-  it("lets other devices sign in as the owner and reach its calls and runner, but not pick its programs", async () => {
-    await call(`${paths.remote}set_remote_password`, ["a long enough password"]);
-    const port = await free_port();
-    const status = (await call(`${paths.remote}set_remote_access`, [{ enabled: true, host: "127.0.0.1", port, certificate_file: "", key_file: "" }])) as { listening: string; problem: string };
-    expect(status).toMatchObject({ listening: `https://127.0.0.1:${port}`, problem: "" });
-    expect(existsSync(join(folder, "remote.json"))).toBe(true);
-    const login = await fetch_own_daemon(`${status.listening}/api/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ password: "a long enough password", device: "phone" }) });
-    const { token } = (await login.json()) as { token: string };
-    const remote = (path: string, args: unknown[] = []) => fetch_own_daemon(`${status.listening}${path}`, { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${token}` }, body: JSON.stringify(args) });
-    expect((await remote("/api/call/list_items", [false])).status).toBe(200);
-    expect((await remote(`${paths.runner}get_runner`)).status).toBe(200);
-    // What the page may offer, once /api/abilities, is now the base app's host abilities.
-    expect(await (await remote("/api/host/get_host_abilities")).json()).toEqual({ admin: true, tables: ["stages", "runner", "github_webhook"] });
-    const refused = await remote(`${paths.runner}set_runner_setting`, ["claude_program", "/bin/true"]);
-    expect(refused.status).toBeGreaterThanOrEqual(400);
-    expect(await refused.text()).toContain("only from X-Dev on the computer that runs the agents");
-    // Who may connect changes only over the socket.
-    expect((await remote(`${paths.remote}get_remote_access`)).status).toBeGreaterThanOrEqual(400);
-    await call(`${paths.remote}set_remote_access`, [{ enabled: false, host: "127.0.0.1", port, certificate_file: "", key_file: "" }]);
   });
 
   it("runs a stage with the runner and tells of the finished run as a notice", async () => {
