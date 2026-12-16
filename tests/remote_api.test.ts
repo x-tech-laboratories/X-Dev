@@ -58,16 +58,15 @@ async function start(runner?: ReturnType<typeof fake_runner>) {
     kind: runner ? "desktop" : "server",
     tables: { stages: { methods: stages }, ...(runner ? { runner: { methods: runner, elsewhere: remote_runner(runner as unknown as RunnerMethods) } } : {}) },
   });
-  return { admin: host.admin, user: host.user, app: host.server };
+  return { admin: host.admin, app: host.server };
 }
 
 describe("the runner over the network", () => {
   it("answers only a signed-in admin", async () => {
     const runner = fake_runner();
-    const { admin, user, app } = await start(runner);
+    const { admin, app } = await start(runner);
 
     expect((await app.inject({ method: "POST", url: "/api/runner/start_run", payload: ["item-1", {}] })).statusCode).toBe(401);
-    expect((await user({ method: "POST", url: "/api/runner/start_run", payload: ["item-1", {}] })).statusCode).toBe(403);
     expect(runner.start_run).not.toHaveBeenCalled();
 
     const started = await admin({ method: "POST", url: "/api/runner/start_run", payload: ["item-1", { stage: "plan" }] });
@@ -88,10 +87,9 @@ describe("the runner over the network", () => {
   });
 
   it("tells the page whether it may run agents", async () => {
-    const { admin, user } = await start(fake_runner());
+    const { admin } = await start(fake_runner());
 
     expect((await admin({ method: "POST", url: "/api/host/get_host_abilities", payload: [] })).json()).toEqual({ admin: true, tables: ["stages", "runner", "github_webhook"] });
-    expect((await user({ method: "POST", url: "/api/host/get_host_abilities", payload: [] })).json()).toEqual({ admin: false, tables: [] });
   });
 
   it("has no runner where none runs agents", async () => {

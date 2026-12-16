@@ -96,11 +96,11 @@ async function server_endpoint() {
   const server = host.server;
   await server.listen({ host: "127.0.0.1", port: 0 });
   const base = `http://127.0.0.1:${(server.server.address() as { port: number }).port}`;
-  const sign_in = async (name: string) => ((await (await fetch(`${base}/api/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name, password, device: "a session" }) })).json()) as { token: string }).token;
+  const sign_in = async () => ((await (await fetch(`${base}/api/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ password, device: "a session" }) })).json()) as { token: string }).token;
   const session = (await fetch(`${base}/api/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: "root", password }) })).headers.get("set-cookie")!.split(";")[0]!;
   const read_only = ((await (await fetch(`${base}/api/account/tokens`, { method: "POST", headers: { "content-type": "application/json", cookie: session }, body: JSON.stringify({ name: "reader", read_only: true }) })).json()) as { token: string }).token;
   const as = (token: string) => through_search((method: string, params?: unknown) => mcp(`${base}/api/mcp`, { authorization: `Bearer ${token}` }, method, params));
-  return { ...parts, admin: as(await sign_in("root")), user: as(await sign_in("guest")), reader: as(read_only), anyone: async () => (await fetch(`${base}/api/mcp`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" })).status };
+  return { ...parts, admin: as(await sign_in()), reader: as(read_only), anyone: async () => (await fetch(`${base}/api/mcp`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" })).status };
 }
 
 describe("the server's MCP endpoint", () => {
@@ -136,13 +136,6 @@ describe("the server's MCP endpoint", () => {
     expect(store.get_run(run_id)).toMatchObject({ state: "done", answers: "Lanes" });
   });
 
-  it("refuses the runner and stages to a user who is not an admin, who still adds and edits items", async () => {
-    const { user } = await server_endpoint();
-
-    expect(answer(await user("tools/call", { name: "start_run", arguments: { item_id: "item-1", options: {} } }))).toMatchObject({ error: true, value: expect.stringContaining("needs an admin's token") });
-    expect(answer(await user("tools/call", { name: "save_stage", arguments: { stage: {}, original_id: null } }))).toMatchObject({ error: true });
-    expect(answer(await user("tools/call", { name: "save_item", arguments: { item: { title: "Typo in README", repository: "x-tech-laboratories/X-Dev", kind: "bug" } } })).error).toBe(false);
-  });
 
   it("lets a read-only token read and nothing else, and refuses no token at all", async () => {
     const { reader, anyone } = await server_endpoint();
@@ -170,7 +163,7 @@ describe("the desktop daemon's local MCP endpoint", () => {
     const parts = await daemon_parts();
     const settings_file = join(mkdtempSync(join(tmpdir(), "x-dev-mcp-")), "mcp.json");
     const services = { tables: { stages: { methods: parts.stages }, runner: { methods: parts.runner.methods, elsewhere: remote_runner(parts.runner.methods) } }, stop: () => undefined };
-    const tools = mcp_tools(dev_app, { kind: "desktop", from_network: true, is_admin: () => true, has_role: () => true }, () => services, () => parts.database, () => undefined);
+    const tools = mcp_tools(dev_app, { kind: "desktop", from_network: true, is_admin: () => true }, () => services, () => parts.database, () => undefined);
     local = create_local_mcp({ name: "x-dev", version: "0.0.0", instructions: mcp_instructions, api: tools.api, is_read_only, settings_file, default_port: 0, call: (method, args) => tools.call(method, args) });
     await local.start();
     expect((await local.methods.get_local_mcp_status()).state).toBe("off");

@@ -85,11 +85,10 @@ export async function build_test_host(options: TestHostOptions = {}) {
   if (!options.database) app.open_store(database);
   const { context, changes, notices } = host_context(database, kind, profile, { stages_folder: `${profile}/stages` });
   const services: HostServices = options.tables ? { tables: options.tables, own: options.own, stop: () => undefined } : await dev_services(context);
-  const accounts = new AccountStore({ database: new DatabaseSync(":memory:"), app_name: app.name, token_prefix: "xf", declared: new Map([["root", hash_password(password)]]) });
-  accounts.create_user({ name: "guest", role: "user", access: null, password });
+  const accounts = new AccountStore({ database: new DatabaseSync(":memory:"), app_name: app.name, token_prefix: "xf", owner_password: { hash: hash_password(password), identity: "root" } });
   const server: FastifyInstance = await build_server(app, { database: () => database, accounts, web_folder: options.web_folder ?? "/nonexistent", changes, backup_methods: options.backup_methods ?? no_backups, kind, ...(options.sync ? { sync: options.sync } : {}), services: () => services, routes: dev_routes, ...(options.https ? { https: options.https } : {}) });
-  const token_of = async (name: string, device = "tests") => (await server.inject({ method: "POST", url: "/api/login", payload: { name, password, device } })).json().token as string;
-  const admin_token = await token_of("root");
+  const token_of = async (device = "tests") => (await server.inject({ method: "POST", url: "/api/login", payload: { password, device } })).json().token as string;
+  const admin_token = await token_of();
   const as = (token: string) => (request: InjectOptions) => server.inject({ ...request, headers: { ...request.headers, authorization: `Bearer ${token}` } });
   return {
     server,
@@ -100,7 +99,6 @@ export async function build_test_host(options: TestHostOptions = {}) {
     store: bind_methods(() => database, () => changes.announce_change()),
     admin_token,
     admin: as(admin_token),
-    user: as(await token_of("guest", "laptop")),
     stop: async () => {
       await server.close();
       await services.stop();

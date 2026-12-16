@@ -13,7 +13,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { call_daemon, follow_daemon_events } from "@x-tech-laboratories/x-app/local_daemon";
 
 import { fake_claude, fake_gh, repository } from "./helpers/daemon.ts";
-import { free_port, make_checkout, temp_folder } from "@x-tech-laboratories/x-app/test_helpers";
+import { fetch_own_daemon, free_port, make_checkout, temp_folder } from "@x-tech-laboratories/x-app/test_helpers";
 
 // ── Paths ────────────────────────────────────────────────────────────────────
 
@@ -102,11 +102,11 @@ describe("the daemon process", () => {
     expect(existsSync(join(folder, "backups"))).toBe(true);
   });
 
-  it("answers sync's status and its listening, on port 3934 from the start, as X-App has it since 0.150", async () => {
+  it("answers sync's status and its listening, on port 23934 from the start", async () => {
     expect(await call(`${paths.device}get_sync_status`)).toBeTruthy();
     const listening = (await call(`${paths.listening}get_peer_listening`)) as { on: boolean; port: number };
     expect(listening.on).toBe(true);
-    expect(listening.port).toBe(3934);
+    expect(listening.port).toBe(23934);
   });
 
   it("keeps the desktop's own settings, the notice kinds among them, in desktop.json", async () => {
@@ -124,7 +124,7 @@ describe("the daemon process", () => {
   });
 
   it("keeps who may connect from elsewhere, off at first", async () => {
-    expect(await call(`${paths.remote}get_remote_access`)).toMatchObject({ settings: { enabled: false }, admins: [], listening: "" });
+    expect(await call(`${paths.remote}get_remote_access`)).toMatchObject({ settings: { enabled: false }, listening: "" });
     expect(await call(`${paths.webhook}get_github_webhook`)).toBeTypeOf("object");
   });
 
@@ -150,14 +150,14 @@ describe("the daemon process", () => {
   });
 
   it("lets other devices sign in as an admin and reach its calls and runner, but not pick its programs", async () => {
-    await call(`${paths.remote}set_remote_admin`, ["root", "a long enough password"]);
+    await call(`${paths.remote}set_remote_password`, ["a long enough password"]);
     const port = await free_port();
     const status = (await call(`${paths.remote}set_remote_access`, [{ enabled: true, host: "127.0.0.1", port, certificate_file: "", key_file: "" }])) as { listening: string; problem: string };
-    expect(status).toMatchObject({ listening: `http://127.0.0.1:${port}`, problem: "" });
+    expect(status).toMatchObject({ listening: `https://127.0.0.1:${port}`, problem: "" });
     expect(existsSync(join(folder, "remote.json"))).toBe(true);
-    const login = await fetch(`${status.listening}/api/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: "root", password: "a long enough password", device: "phone" }) });
+    const login = await fetch_own_daemon(`${status.listening}/api/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ password: "a long enough password", device: "phone" }) });
     const { token } = (await login.json()) as { token: string };
-    const remote = (path: string, args: unknown[] = []) => fetch(`${status.listening}${path}`, { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${token}` }, body: JSON.stringify(args) });
+    const remote = (path: string, args: unknown[] = []) => fetch_own_daemon(`${status.listening}${path}`, { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${token}` }, body: JSON.stringify(args) });
     expect((await remote("/api/call/list_items", [false])).status).toBe(200);
     expect((await remote(`${paths.runner}get_runner`)).status).toBe(200);
     // What the page may offer, once /api/abilities, is now the base app's host abilities.

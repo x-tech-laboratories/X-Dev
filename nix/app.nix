@@ -9,6 +9,8 @@
   desktop_comment = "Features and bug fixes taken through stages";
   desktop_categories = [ "Development" ];
   port = 7760;
+  # The daemon's libp2p sync port, TCP and UDP, which the module's syncPort defaults to and openFirewall opens.
+  sync_port = 23934;
   database_file = "dev.db";
   sync_example = "https://dev.example.org/api/";
   link_scheme = "x-dev";
