@@ -64,7 +64,7 @@ async function start(web_folder = "/nonexistent"): Promise<FastifyInstance> {
   });
   host = await build_test_host({ web_folder, sync, backup_methods: fake_backups });
   app = host.server;
-  token = host.admin_token;
+  token = host.owner_token;
   return app;
 }
 
@@ -149,7 +149,7 @@ describe("server", () => {
     expect(JSON.parse((item.content as { text: string }[])[0]!.text)).toMatchObject({ title: "Board", status: { goal: "Swimlanes." } });
   });
 
-  it("lets paired devices reach its sync without signing in, and gives only an admin a pairing code", async () => {
+  it("lets paired devices reach its sync without signing in, and gives only the owner a pairing code", async () => {
     await start();
     const stranger = await app.inject({ method: "POST", url: "/api/sync/peer", headers: { "content-type": "application/octet-stream", "x-sync-device": "NOBODY" }, payload: Buffer.alloc(64) });
     expect(stranger.statusCode).toBe(403);
@@ -160,7 +160,7 @@ describe("server", () => {
     expect(offer).toMatchObject({ app: "x-dev", name: "X-Dev server", addresses: ["https://dev.example.org/api/"] });
   });
 
-  it("lets an admin list and take the server's backups, and refuses unknown backup calls", async () => {
+  it("lets the owner list and take the server's backups, and refuses unknown backup calls", async () => {
     await start();
 
     expect((await app.inject({ method: "POST", url: "/api/backups/list_backups", payload: [] })).statusCode).toBe(401);
@@ -171,7 +171,7 @@ describe("server", () => {
     expect((await signed({ method: "POST", url: "/api/backups/drop_everything", payload: [] })).statusCode).toBe(404);
   });
 
-  it("lets an admin read and add the stage files", async () => {
+  it("lets the owner read and add the stage files", async () => {
     await start();
 
     expect((await app.inject({ method: "POST", url: "/api/stages/list_stages", payload: [] })).statusCode).toBe(401);

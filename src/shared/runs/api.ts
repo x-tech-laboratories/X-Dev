@@ -81,7 +81,7 @@ const new_item = {
   description: "The new item.",
 };
 
-// The calls that act on the computer holding the checkouts, served only by a daemon that runs agents and only to an admin.
+// The calls that act on the computer holding the checkouts, served only by a daemon that runs agents and only to the signed-in owner.
 export const runner_api: ApiSpec<RunnerMethods> = {
   add_item: {
     description:

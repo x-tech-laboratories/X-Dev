@@ -149,7 +149,7 @@ describe("the daemon process", () => {
     for (const stop of stops) stop();
   });
 
-  it("lets other devices sign in as an admin and reach its calls and runner, but not pick its programs", async () => {
+  it("lets other devices sign in as the owner and reach its calls and runner, but not pick its programs", async () => {
     await call(`${paths.remote}set_remote_password`, ["a long enough password"]);
     const port = await free_port();
     const status = (await call(`${paths.remote}set_remote_access`, [{ enabled: true, host: "127.0.0.1", port, certificate_file: "", key_file: "" }])) as { listening: string; problem: string };

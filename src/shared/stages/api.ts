@@ -32,7 +32,7 @@ const stage_input = {
   additionalProperties: false,
 };
 
-// Served only to an admin, since a stage file tells agents what to do on the computer that runs them.
+// Served only to the signed-in owner, since a stage file tells agents what to do on the computer that runs them.
 export const stages_api: ApiSpec<StagesMethods> = {
   list_stages: { description: "Lists the stages in order, each with its model, effort, next stage, gates, tools and prompt, the folder their files are in, and the files that could not be read.", params: [] },
   get_stage: { description: "One stage with its model, effort, next stage, gates, tools, the paths it may change and its prompt.", params: [{ name: "id", schema: text("The stage's id, such as plan.") }] },

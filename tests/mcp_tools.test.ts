@@ -100,14 +100,14 @@ async function server_endpoint() {
   const session = (await fetch(`${base}/api/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: "root", password }) })).headers.get("set-cookie")!.split(";")[0]!;
   const read_only = ((await (await fetch(`${base}/api/account/tokens`, { method: "POST", headers: { "content-type": "application/json", cookie: session }, body: JSON.stringify({ name: "reader", read_only: true }) })).json()) as { token: string }).token;
   const as = (token: string) => through_search((method: string, params?: unknown) => mcp(`${base}/api/mcp`, { authorization: `Bearer ${token}` }, method, params));
-  return { ...parts, admin: as(await sign_in()), reader: as(read_only), anyone: async () => (await fetch(`${base}/api/mcp`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" })).status };
+  return { ...parts, owner: as(await sign_in()), reader: as(read_only), anyone: async () => (await fetch(`${base}/api/mcp`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" })).status };
 }
 
 describe("the server's MCP endpoint", () => {
   it("offers every control, the reads marked read-only and the ones that act on the host saying so", async () => {
-    const { admin } = await server_endpoint();
+    const { owner } = await server_endpoint();
 
-    const tools = (await admin("tools/list")).tools as { name: string; description: string; annotations: { readOnlyHint: boolean } }[];
+    const tools = (await owner("tools/list")).tools as { name: string; description: string; annotations: { readOnlyHint: boolean } }[];
     const by_name = new Map(tools.map((tool) => [tool.name, tool]));
     for (const name of [...Object.keys(dev_api), ...Object.keys(stages_api), ...Object.keys(runner_api)]) expect(by_name.has(name), name).toBe(true);
     for (const name of ["list_items", "get_run", "list_proposals", "list_run_summaries", "get_changes", "get_file_change", "list_stages", "get_stage", "get_runner"]) expect(by_name.get(name)!.annotations.readOnlyHint, name).toBe(true);
@@ -117,21 +117,21 @@ describe("the server's MCP endpoint", () => {
   });
 
   it("adds an item from a checkout's folder as the form does, opening its issue, then runs it and answers its question", async () => {
-    const { admin, database } = await server_endpoint();
+    const { owner, database } = await server_endpoint();
     const checkout = make_checkout();
 
-    const added = answer(await admin("tools/call", { name: "add_item", arguments: { input: { title: "Swimlanes on the board", repository: checkout, body: "One lane per repository. ASK STATUS" } } }));
+    const added = answer(await owner("tools/call", { name: "add_item", arguments: { input: { title: "Swimlanes on the board", repository: checkout, body: "One lane per repository. ASK STATUS" } } }));
     expect(added).toMatchObject({ error: false, value: { repository: "x-tech-laboratories/X-Dev", issue: { number: 42, opened: true }, checkout_added: true, problem: "" } });
     const id = (added.value as { id: string }).id;
     const store = bind_methods(() => database, () => undefined);
     expect(store.get_item(id)).toMatchObject({ title: "Swimlanes on the board", repository: "x-tech-laboratories/X-Dev", issue_number: 42, stage: "triage" });
 
-    const run_id = answer(await admin("tools/call", { name: "start_run", arguments: { item_id: id, options: { stage: "plan" } } })).value as string;
+    const run_id = answer(await owner("tools/call", { name: "start_run", arguments: { item_id: id, options: { stage: "plan" } } })).value as string;
     await runner!.idle();
     expect(store.get_run(run_id).state).toBe("waiting");
-    expect(answer(await admin("tools/call", { name: "get_run", arguments: { id: run_id } })).value).toMatchObject({ questions: [{ question: "Which board layout?" }] });
+    expect(answer(await owner("tools/call", { name: "get_run", arguments: { id: run_id } })).value).toMatchObject({ questions: [{ question: "Which board layout?" }] });
 
-    await admin("tools/call", { name: "answer_run", arguments: { run_id, answers: "Lanes" } });
+    await owner("tools/call", { name: "answer_run", arguments: { run_id, answers: "Lanes" } });
     await runner!.idle();
     expect(store.get_run(run_id)).toMatchObject({ state: "done", answers: "Lanes" });
   });
@@ -146,9 +146,9 @@ describe("the server's MCP endpoint", () => {
   });
 
   it("refuses to loosen permissions or name another program", async () => {
-    const { admin } = await server_endpoint();
+    const { owner } = await server_endpoint();
 
-    const refused = answer(await admin("tools/call", { name: "set_runner_setting", arguments: { key: "permission_mode", value: "bypassPermissions" } }));
+    const refused = answer(await owner("tools/call", { name: "set_runner_setting", arguments: { key: "permission_mode", value: "bypassPermissions" } }));
     expect(refused).toMatchObject({ error: true, value: expect.stringContaining("only from X-Dev on the computer that runs the agents") });
     expect(runner!.methods.get_runner().settings.permission_mode).toBe("auto");
   });

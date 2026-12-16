@@ -18,7 +18,7 @@ import { WebhookSettings } from "../webhooks/WebhookSettings.tsx";
 // The stages wherever the page reaches their files, and the runner wherever the daemon runs the agents.
 export function pipeline_categories(): SettingsCategory[] {
   const { stages, runner, github_webhook, daemon_is_here } = page();
-  // GitHub's webhooks wherever the host takes them and the user is an admin, with or without a runner.
+  // GitHub's webhooks wherever the host takes them and the owner is signed in, with or without a runner.
   const webhook_section: SettingsSection[] = github_webhook ? [{ id: "webhooks", heading: "Webhooks", hint: "Let GitHub tell X-Dev at once when a pull request, its checks or an issue change, instead of waiting for the next poll.", content: <WebhookSettings webhooks={github_webhook} runner={runner} /> }] : [];
   const sections: SettingsSection[] = [
     ...(stages ? [{ id: "stages", heading: "Stages", hint: "The steps every item goes through, in order, each run by an agent on its own model.", content: <StagesSettings stages_client={stages} /> }] : []),

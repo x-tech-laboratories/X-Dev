@@ -1,5 +1,5 @@
 // The web server as a process, started as `npm start` and the NixOS module start it: signing in with the admins file,
-// the page's calls, the stage files for an admin, what the page may offer, backups, the OpenAPI document and MCP tools,
+// the page's calls, the stage files for the owner, what the page may offer, backups, the OpenAPI document and MCP tools,
 // GitHub's webhook path, the open sync path, and stopping on SIGTERM.
 
 // ── Imports ──────────────────────────────────────────────────────────────────
@@ -37,7 +37,7 @@ async function until(check: () => boolean | Promise<boolean>, ms = 20_000): Prom
   }
 }
 
-// One call as the signed-in admin's device, its arguments as a JSON list.
+// One call as the signed-in owner's device, its arguments as a JSON list.
 async function post(path: string, body: unknown = [], with_token = true): Promise<Response> {
   return fetch(`${base}${path}`, { method: "POST", headers: { "content-type": "application/json", ...(with_token ? { authorization: `Bearer ${token}` } : {}) }, body: JSON.stringify(body) });
 }
@@ -101,13 +101,13 @@ describe("the server process", () => {
     expect(existsSync(join(folder, "data", "dev.db"))).toBe(true);
   });
 
-  it("keeps the stage files in the folder the config names, for an admin", async () => {
+  it("keeps the stage files in the folder the config names, for the owner", async () => {
     await call(`${paths.stages}add_default_stages`);
     expect(((await call(`${paths.stages}list_stages`)) as { stages: { id: string }[] }).stages.map((stage) => stage.id)).toContain("plan");
     expect(existsSync(join(folder, "stages", "stage-plan.md"))).toBe(true);
   });
 
-  it("tells an admin's page it may change stages and webhooks, but runs no agents", async () => {
+  it("tells the owner's page it may change stages and webhooks, but runs no agents", async () => {
     // What the page may offer, once /api/abilities, is now the base app's host abilities.
     expect(await call("/api/host/get_host_abilities")).toEqual({ admin: true, tables: ["stages", "github_webhook"] });
     expect((await post("/api/runner/get_runner")).status).toBeGreaterThanOrEqual(400);
@@ -126,7 +126,7 @@ describe("the server process", () => {
     expect(tools).not.toContain("start_run");
   });
 
-  it("sets up GitHub's webhook for an admin and takes deliveries without a session", async () => {
+  it("sets up GitHub's webhook for the owner and takes deliveries without a session", async () => {
     expect(await call(`${paths.webhook}get_github_webhook`)).toBeTypeOf("object");
     const delivery = await fetch(`${base}/api/github/webhook`, { method: "POST", headers: { "content-type": "application/json", "x-github-event": "ping", "x-hub-signature-256": "sha256=00" }, body: "{}" });
     // Refused for its signature, not for want of a session.

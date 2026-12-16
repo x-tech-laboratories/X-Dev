@@ -1,4 +1,4 @@
-// GitHub's webhooks: the address GitHub posts to, the events X-Dev listens for, and the calls an admin sets them up with.
+// GitHub's webhooks: the address GitHub posts to, the events X-Dev listens for, and the calls the owner sets them up with.
 // A delivery only says which repository and which pull requests, branches or issues changed, as X-App's
 // github_targets reads it; the sync then reads everything else from GitHub itself.
 

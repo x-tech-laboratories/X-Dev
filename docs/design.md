@@ -333,7 +333,7 @@ Other backends, such as OpenCode, can be added as plugins later.
   delivery the server took reaches the desktop daemons by sync and is synced there. A repository
   heard from in the last half hour is polled only every five minutes, as a fallback.
 - The webhook secret is made by X-Dev, kept in a file of mode 600 beside the database or in the
-  desktop profile, never in the synced data or a log, and given back only by the admin's explicit
+  desktop profile, never in the synced data or a log, and given back only by the owner's explicit
   `show_github_webhook_setup`. Settings → Pipeline → Webhooks shows the payload URL, content type and
   events, makes and replaces the secret, adds the hook through `gh api` with the secret on standard
   input where the host runs gh, and lists the latest delivery per repository. A desktop-only X-Dev
@@ -410,7 +410,7 @@ The way to show and confirm what an agent changed, on the item page and as a tab
   X-Dev works on, like X-Backups' repositories, so they have a page of their own rather than a
   section of Settings.
 - **History**, the last row of the sidebar's list after Items, Runs and Repositories, and **Settings** in the sidebar's foot with Stages, GitHub (signing `gh` in and out) and Runs, then the standard
-  Sync, Backups, Notifications, Import and export, Plugins, Users and Tokens.
+  Sync, Backups, Notifications, Import and export, Plugins and Tokens; no Users, since an install has one owner.
 
 Notifications: a run finished, failed, asked questions, waits for a tool call's approval or made
 proposals; a pull request's checks finished.
@@ -500,7 +500,7 @@ five cents in all, through a Node script that spoke the protocol the runner spea
 
 ## Checked for milestone 7
 
-- A daemon that lets other devices connect, signing in, the runner's calls through it with the admin check, the
+- A daemon that lets other devices connect, signing in, the runner's calls through it with the owner check, the
   settings it refuses from elsewhere and the open CORS are tested with Fastify on 127.0.0.1 and a stand-in runner that
   starts nothing; a real run started from another device was not tried.
 - Two daemons and a server, each on its own loopback port and throwaway database, converge on items, runs with their
@@ -517,7 +517,7 @@ five cents in all, through a Node script that spoke the protocol the runner spea
   the phone layout, starting a run, answering its question, and a run's notice arriving with the app in the background
   and opening the item when tapped. A real phone was not tried.
 - A daemon on https with a self-signed certificate made by openssl is refused until the device trusts it, then signs
-  in an admin, adds an item, runs its stage with stand-ins for `claude` and `gh`, answers it and follows the event
+  in as the owner, adds an item, runs its stage with stand-ins for `claude` and `gh`, answers it and follows the event
   stream, all over loopback; plain http does the same. Another computer on a real network was not tried.
 - Every control is an MCP tool on the server and on the daemon's local endpoint; adding an item from a checkout's
   folder, opening its issue, starting its run and answering its question are tested through the MCP endpoints

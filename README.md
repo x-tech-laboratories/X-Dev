@@ -8,7 +8,7 @@ report for the next one. [docs/design.md](docs/design.md) sets out the whole des
 
 It runs as a desktop app whose daemon, "This computer", holds the checkouts and the Claude login and runs the agents.
 That daemon can let other devices connect: a browser, the Android app and the desktop app on another computer then work
-on it as a remote daemon, signed in as an admin, and can start and answer runs there. It also runs as a web server, and
+on it as a remote daemon, signed in with the owner's password, and can start and answer runs there. It also runs as a web server, and
 the desktop app's data syncs with a server, so items, runs and reports are alike everywhere while worktrees and stage
 files stay on the computer that runs the agents.
 
@@ -85,7 +85,7 @@ What it does so far:
 ```sh
 nix-shell nix/shell.nix   # Node 24 and an Electron that runs on NixOS
 npm install
-npm run hash-password -- admin password.hash  # an admin in password.hash, which the dev server reads
+npm run hash-password -- password.hash  # the owner's password in password.hash, which the dev server reads
 npm run dev:server        # the server on http://127.0.0.1:7760, with the data in dev-data/
 npm run dev:web           # the page with live reload, reaching that server
 npm run dev               # the desktop app, with its profile in dev-data/desktop
@@ -111,8 +111,8 @@ The server reads a JSON file named by `X_DEV_CONFIG`; `config.example.json` is t
 | `github_webhook_secret_file` | the file X-Dev keeps GitHub's webhook secret in, `github-webhook-secret` beside the database unless set |
 
 The address and port come from `X_DEV_HOST` and `X_DEV_PORT` (or `--host` and `--port`), 127.0.0.1:7760 unless
-set. The admins are read from the accounts file `X_DEV_PASSWORD_HASH_FILE` names, one `name:hash` line each;
-`npm run hash-password -- <name> <file>` adds one or changes their password. `x-dev --help` lists every option.
+set. The owner's password is read from the file `X_DEV_PASSWORD_HASH_FILE` names; `npm run hash-password -- <file>`
+sets or changes it, and an older accounts file with several `name:hash` lines signs in with the first. `x-dev --help` lists every option.
 
 ## Stages
 
@@ -123,8 +123,8 @@ Claude Code in a terminal and X-Dev run the same stages. Its frontmatter holds C
 writes a file back, and shows a change made in an editor at once. A file it cannot read is listed with why, and never
 overwritten.
 
-The desktop app reads the stages through its daemon; the web server reads `stages_folder`, and only an admin may change
-them. A dev run (`npm run dev`, `npm run dev:server`) keeps its own stages under `dev-data/`.
+The desktop app reads the stages through its daemon; the web server reads `stages_folder`, and only the signed-in
+owner may change them. A dev run (`npm run dev`, `npm run dev:server`) keeps its own stages under `dev-data/`.
 
 ## Runs
 
@@ -159,8 +159,8 @@ workflow run, issue or issue comment event makes X-Dev sync the items it names w
 making one sync per item. Polling stays as the fallback, every five minutes for a repository that delivered something
 in the last half hour.
 
-**Settings → Pipeline → Webhooks**, for an admin, sets them up on whichever host GitHub can reach: the server, or a
-desktop daemon with **Let other devices connect** on and a public address. Enter that address, such as
+**Settings → Pipeline → Webhooks**, for the owner, sets them up on whichever host GitHub can reach: the server, or a
+desktop daemon with **Let other web UIs reach this daemon** on and a public address. Enter that address, such as
 `https://dev.example.org`, press **Create Secret**, then **Show Setup** for what to enter on the repository's
 **Settings → Webhooks → Add webhook** page: the payload URL (`<address>/api/github/webhook`), the content type
 `application/json`, the secret, and the events to tick under "Let me select individual events". On the computer that
@@ -216,40 +216,41 @@ daemon of its own; once Android has closed it, nothing arrives until it opens ag
 
 ## Other devices
 
-**Settings → This device → Other devices**, in the desktop app on the computer that holds the checkouts, turns on
-**Let other devices connect**: the daemon then also listens on the address and port given there (0.0.0.0:7760 unless
-set), behind the same sign-in as the web server, and serves the page to a browser. Add an admin there first, with a
-name and a password of at least 10 characters; they are kept hashed in `remote-admins` in the profile folder, readable
-by you alone, and an admin can add other users on **Users**. Give a certificate and key file to serve https; without
-them the daemon speaks plain http, which only a VPN or an https reverse proxy in front should carry, and the Android app
-refuses plain http to anything but itself.
+**Daemon settings**, in the desktop app on the computer that holds the checkouts, turns on **Let other web UIs reach
+this daemon**: the daemon then also listens on the address and port given there (0.0.0.0:7760 unless set), behind the
+same sign-in as the web server, and serves the page to a browser. Set the **Owner password** there first, at least 10
+characters; it is kept hashed in `remote-admins` in the profile folder, readable by you alone. An install has one owner
+and no other users: there is no guest and no second admin. The daemon serves https with a certificate of its own, which
+a browser or phone asks to trust the first time by the fingerprint shown there, or with your own certificate and key
+file.
 
 Another computer's desktop app, or the Android app, adds the daemon under **Settings → Connections** with its address
-and an admin's name and password, which gives the device a token of its own, listed on **Your account**; the desktop
-app then switches between This computer and the daemons it knows there, and opens on the one it used last. A device
-signed in as an admin can do everything the computer's own window does: see the board, items, runs and reports live,
+and the owner password, which gives the device a token of its own, listed on **Your account**; the desktop app then
+switches between This computer and the daemons it knows there, and opens on the one it used last. A device signed in
+there can do everything the computer's own window does: see the board, items, runs and reports live,
 add and describe items, start a run, answer a waiting run, send an item back, discard a run, take or drop proposals,
 edit stage files, and add checkouts by typing their path. It cannot change which `claude` and `gh` programs the daemon
 starts or how freely their actions are approved, which change only on that computer; signing `gh` in from elsewhere
-gives the code to enter on GitHub's device page from that device. A user who is not an admin sees and edits items but
-starts no runs and changes no stages. Its MCP endpoint offers the same, as [Other programs](#other-programs-the-api-and-mcp) sets out.
+gives the code to enter on GitHub's device page from that device. Its MCP endpoint offers the same, as [Other programs](#other-programs-the-api-and-mcp) sets out.
 
 A run started on one computer is answered, stopped and discarded only through the daemon that started it, which holds
 its worktree and session; a copy that synced the run says so when asked.
 
 ## Signing in
 
-A browser signs in with a name and password, the X-App accounts every X-app shares. Unless "Keep me signed in" is
-ticked, the session ends when the browser closes; ticked, it lasts until it is signed out from **Your account**. There
-each user changes their password, turns on a second factor, sees where they are signed in and makes tokens; an admin
-adds users on **Users**.
+An install has one owner and no other users or roles. A browser signs in with the owner's password alone. Unless
+"Keep me signed in" is ticked, the session ends when the browser closes; ticked, it lasts until it is signed out from
+**Your account**. There the owner changes the password, turns on a second factor, sees where they are signed in and
+makes tokens for devices and programs; a server's programs can also use tokens declared in its configuration.
 
 ## Sync
 
-In the desktop app, open **Settings → This device → Sync**, enter the server's address, your name and
-password, and choose whether this device starts from the server's data or the server from this device's. The copy that
-loses is backed up first. After that, changes go both ways within seconds, and a device that is offline catches up once
-it is back. The device gets a token of its own, listed on **Your account**, which Stop syncing gives back.
+Every desktop daemon and server holds the data and syncs with the devices it is linked with, over
+[js-libp2p](https://libp2p.io) through X-App. Press **Link a device** under **Settings → Sync**, pick the other device
+from those found on the network (or type its address), and check that both show the same code. The two copies merge,
+and the devices each knew are introduced to each other; sync needs no account or token. After that, changes go both
+ways within seconds, and a device that is offline catches up once it is back. A computer or server syncs on port
+**23934**, TCP and UDP, which a firewall must let in; it was 3934 before. The phone keeps no data and does not sync.
 
 ## Backups
 
@@ -260,8 +261,8 @@ belongs to that device or server and is never synced.
 
 - **Desktop:** in `backups/` beside the database in the profile folder. A restore backs up the current data first and
   stops sync, so you choose again which copy wins.
-- **Another computer's daemon:** an admin connected to it sees and takes its backups as on that computer.
-- **Server:** in `backups_folder`. Only an admin sees them. A restore from the page backs up the current data first,
+- **Another computer's daemon:** the owner connected to it sees and takes its backups as on that computer.
+- **Server:** in `backups_folder`. Only the signed-in owner sees them. A restore from the page backs up the current data first,
   then the server stops and its service starts it again on the backup; every device then chooses which copy wins.
 
 ## History
@@ -286,9 +287,7 @@ daemon that lets other devices connect, behind a token made on **Your account** 
   an agent's work (`start_run`, `answer_run`, `discard_run`) or change the computer that runs the agents (`add_repository`,
   `save_stage` and the other stage tools) say so in their descriptions.
 
-What a token reaches is what its user reaches: an admin's every tool, another user's the data tools alone (adding,
-editing and closing items with `save_item`, but no runs, stages, checkouts or GitHub), and a token made read-only on
-**Your account** only the tools that read. Tokens have no narrower scope, such as adding items only. Wherever
+A token reaches every tool the owner does, and a token made read-only on **Your account** only the tools that read. Tokens have no narrower scope, such as adding items only. Wherever
 it is reached from, the runner refuses to change `claude_program`, `gh_program` or the permission mode, which change
 only in X-Dev's own window on the computer that runs the agents.
 

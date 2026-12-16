@@ -1,5 +1,5 @@
-// The GitHub webhook calls described for other programs: what each does and the arguments it takes. Only an admin
-// reaches them.
+// The GitHub webhook calls described for other programs: what each does and the arguments it takes. Only the signed-in
+// owner reaches them.
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
@@ -26,7 +26,7 @@ export const webhooks_api: ApiSpec<WebhookMethods> = {
     params: [],
   },
   show_github_webhook_setup: {
-    description: "Shows everything GitHub's Add webhook form asks for, the secret included, for an admin to copy into it. Treat the answer as a password.",
+    description: "Shows everything GitHub's Add webhook form asks for, the secret included, for the owner to copy into it. Treat the answer as a password.",
     params: [],
   },
   register_github_webhook: {

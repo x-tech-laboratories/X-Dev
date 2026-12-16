@@ -19,7 +19,7 @@ one on another computer, and on Android in Capacitor on a daemon elsewhere; ever
   into X-App, never into a copy here.
 - Code in `src/shared/` runs on the server, in the desktop daemon and in the phone's page: no DOM, no `node:` imports.
 - A runner call is added to `RunnerMethods` and `runner_method_names` (`src/shared/runs/runner.ts`) and to `runner_api`
-  (`src/shared/runs/api.ts`); every host then serves it, the network only to an admin. A call or option that picks a
+  (`src/shared/runs/api.ts`); every host then serves it, the network only to the signed-in owner. A call or option that picks a
   program or loosens permissions is refused from elsewhere in `src/server/remote_runner.ts`.
 - The desktop app's work goes in `src/daemon`; `src/main` keeps only what needs Electron: the window, the tray and the login entry.
 - A store call that only reads is named `list_`, `get_`, `search_`, `lookup_` or `export_`; any other name announces a change.
