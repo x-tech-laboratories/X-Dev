@@ -16,7 +16,7 @@ their history) and three **host tables**: calls the hosts answer themselves rath
 | `github_webhook` | server and desktop  | GitHub's webhook: its address, secret and registration                |
 
 Each is served at `/api/<table>/<call>`, described in OpenAPI and offered as MCP tools beside the data calls, and from
-the network or MCP only to an admin. `src/server/services.ts` is X-Dev's work beside its calls, which the base app
+the network or MCP only to the signed-in owner and its tokens. `src/server/services.ts` is X-Dev's work beside its calls, which the base app
 starts on either host: it answers the host tables, keeps the run notices, and on the desktop runs the runner, its run
 tools and the GitHub sync. From elsewhere and from MCP the runner goes through `src/server/remote_runner.ts`, which
 refuses naming the programs X-Dev starts and loosening how the agents' actions are approved. `dev_routes` takes
@@ -45,9 +45,11 @@ shows are kept in `desktop.json` beside the database. A profile other than the i
 
 ## Other devices
 
-A desktop daemon reaches other devices only once **Let other devices connect** is on: the base app's remote access,
-kept in `remote.json` with the admins in `remote-admins` (mode 600), serving the same calls and host tables on the
-network behind the sign-in, its accounts in `accounts.db`. Who may connect changes only over the socket. CORS is open,
+A desktop daemon reaches other web UIs only once **Let other web UIs reach this daemon** is on: the base app's remote
+access, kept in `remote.json` with the owner's password hash in `remote-admins` (mode 600), serving the same calls and
+host tables on the network behind the sign-in, its tokens in `accounts.db`. An install has one owner and no other
+users or roles: a web UI signs in with the owner's password alone (`set_remote_password`), and other programs use
+tokens made on Your account or declared to the server. Who may connect changes only over the socket. CORS is open,
 as the phone calls from a page of its own with a token. The run tools' own server stays on 127.0.0.1 with a token per
 run, and is never reached through any of this.
 
@@ -89,8 +91,8 @@ Stages are files, not rows: `src/server/stage_files.ts` reads and writes the `st
 the `yaml` package, so keys and comments it does not know survive, and watches the folder to announce changes made in
 other programs. `src/shared/stages/model.ts` holds the fields and the rules the page shares, and
 `src/server/default_stages.ts` the default stages. The daemon serves the calls under `/api/stages`, the main process
-passes them on as the `x_dev_stages` bridge, and the web server and a daemon that lets other devices connect serve them
-to admins only.
+passes them on as the `x_dev_stages` bridge, and the web server and a daemon that lets other web UIs reach it serve
+them only to the signed-in owner and its tokens.
 
 ## Runs
 
@@ -136,7 +138,7 @@ registered through X-App `register_webhook_route` so the signature is checked ov
 `create_webhook_sync` finds the items they name (`items_named`) and runs `sync_item` for each through a `Debouncer`,
 and `catch_up`, called after each sync from the server, does the same for deliveries the server took. The GitHub
 sync's `quiet_repository` slows polling for a repository heard from lately. The secret and the public address are
-files beside the database or in the profile; the admin's calls are `webhooks_api`, under `/api/github_webhook/` and as
+files beside the database or in the profile; the owner's calls are `webhooks_api`, under `/api/github_webhook/` and as
 MCP tools, and the desktop page reaches them through the `x_dev_github_webhook` bridge.
 
 ## Items page and board
@@ -182,11 +184,12 @@ sync are left to the device that made them. Changes are kept for `history_days`,
 ## Sync
 
 The server and every daemon run the same store. X-App `sync_engine` stamps every write to a synced table through
-triggers, value by value; the newest write of each value wins. Every copy is an X-App `sync_peer`: once paired through a
-one-time code, it sends each paired device its changes within seconds and takes theirs in the same round trip, holds a
-waiting call open to hear of theirs at once, passes on what it took from the others, and keeps working offline. The
-server answers devices at `/api/sync/peer`, open without signing in since each call is sealed with the two devices'
-keys, and serves its own pairing calls to an admin at `/api/sync/`. A desktop daemon answers on its own port once
-the user lets other devices connect for sync (`sync-listening.json`), apart from the remote access that lets other devices
-work on it, and keeps its keys and paired devices in `sync-peers.json`.
+triggers, value by value; the newest write of each value wins. Every copy is an X-App `sync_peer`: two devices link
+with **Link a device** once both show the same code, and from then on each sends the devices it is linked with its
+changes within seconds, takes theirs in the same round trip, passes on what it took from the others, and keeps
+working offline. Every call is sealed with both devices' keys, so sync needs no account or token. The calls travel
+over js-libp2p on port 23934 (`ports.peer`), TCP between daemons and the server and UDP for WebRTC-Direct; X-App keeps
+every app's sync port from 10000 to 32767, and X-Dev's moved there from 3934. A desktop daemon listens once the user
+lets other devices connect for sync (`sync-listening.json`), apart from the remote access that lets web UIs work on
+it. The phone keeps no data and does not sync.
 
