@@ -6,7 +6,7 @@
 
 import { github_target_events, type WebhookTargets } from "@x-tech-laboratories/x-app/github_targets";
 
-export { delivery_id_of, is_repository_name, read_targets, repository_of, targets_of, type WebhookTargets } from "@x-tech-laboratories/x-app/github_targets";
+export { delivery_id_of, read_targets, repository_of, targets_of, type WebhookTargets } from "@x-tech-laboratories/x-app/github_targets";
 
 // ── Setup ────────────────────────────────────────────────────────────────────
 
@@ -44,8 +44,6 @@ export interface WebhookStatus {
   has_secret: boolean;
   // When the secret was made, or "" while there is none.
   secret_created_at: string;
-  // Whether this host can add the hook to a repository itself, through gh.
-  can_register: boolean;
   // The latest delivery from each repository, newest first.
   deliveries: WebhookDelivery[];
 }
@@ -64,8 +62,6 @@ export interface WebhookMethods {
   // Makes a new secret, replacing any before it; the secret itself is not given back.
   create_github_webhook_secret: () => WebhookStatus;
   show_github_webhook_setup: () => WebhookSetup;
-  // Adds the hook to the repository through gh, or updates the one already pointing here, and says which.
-  register_github_webhook: (repository: string) => Promise<string>;
 }
 
-export const webhook_method_names = ["get_github_webhook", "set_github_webhook_url", "create_github_webhook_secret", "show_github_webhook_setup", "register_github_webhook"] as const satisfies readonly (keyof WebhookMethods)[];
+export const webhook_method_names = ["get_github_webhook", "set_github_webhook_url", "create_github_webhook_secret", "show_github_webhook_setup"] as const satisfies readonly (keyof WebhookMethods)[];

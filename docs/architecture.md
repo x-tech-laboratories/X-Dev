@@ -13,7 +13,7 @@ their history) and three **host tables**: calls the hosts answer themselves rath
 | ---------------- | ------------------- | -------------------------------------------------------------------- |
 | `stages`         | server and desktop  | the stage files (`src/server/stage_files.ts`)                         |
 | `runner`         | desktop             | the runner, which runs each stage's agent (`src/server/runner.ts`)    |
-| `github_webhook` | server and desktop  | GitHub's webhook: its address, secret and registration                |
+| `github_webhook` | server              | GitHub's webhook: its address, secret and latest deliveries           |
 
 Each is served at `/api/<table>/<call>`, described in OpenAPI and offered as MCP tools beside the data calls, and from
 the network or MCP only to the signed-in owner and its tokens. `src/server/services.ts` is X-Dev's work beside its calls, which the base app
@@ -136,8 +136,8 @@ registered through X-App `register_webhook_route` so the signature is checked ov
 `create_webhook_sync` finds the items they name (`items_named`) and runs `sync_item` for each through a `Debouncer`,
 and `catch_up`, called after each sync from the server, does the same for deliveries the server took. The GitHub
 sync's `quiet_repository` slows polling for a repository heard from lately. The secret and the public address are
-files beside the database or in the profile; the owner's calls are `webhooks_api`, under `/api/github_webhook/` and as
-MCP tools, and the desktop page reaches them through the `x_dev_github_webhook` bridge.
+files beside the server's database; the owner's calls are `webhooks_api`, under `/api/github_webhook/` and as
+MCP tools, on the server alone; a desktop daemon keeps its own copy only to follow the deliveries that sync to it.
 
 ## Items page and board
 

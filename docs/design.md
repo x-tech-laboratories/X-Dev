@@ -331,11 +331,11 @@ Other backends, such as OpenCode, can be added as plugins later.
   branch are synced after five quiet seconds, so a burst of check events makes one sync per item; a
   delivery the server took reaches the desktop daemons by sync and is synced there. A repository
   heard from in the last half hour is polled only every five minutes, as a fallback.
-- The webhook secret is made by X-Dev, kept in a file of mode 600 beside the database or in the
-  desktop profile, never in the synced data or a log, and given back only by the owner's explicit
-  `show_github_webhook_setup`. Settings → Pipeline → Webhooks shows the payload URL, content type and
-  events, makes and replaces the secret, adds the hook through `gh api` with the secret on standard
-  input where the host runs gh, and lists the latest delivery per repository. A desktop daemon takes
+- The webhook secret is made by X-Dev, kept in a file of mode 600 beside the server's database,
+  never in the synced data or a log, and given back only by the owner's explicit
+  `show_github_webhook_setup`. Settings → Pipeline → Webhooks, on the server, shows the payload URL,
+  content type and events, makes and replaces the secret, and lists the latest delivery per
+  repository; the hook itself is added on GitHub's Webhooks settings. A desktop daemon takes
   no deliveries itself: it hears them through the server it syncs with, or without one keeps polling.
 - Every write goes through `gh` after the run has ended and never fails it: what went wrong is kept
   on the item and shown there, and the next run, the next poll or **Sync to GitHub** tries again.

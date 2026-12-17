@@ -19,10 +19,9 @@ import { drizzle_of } from "../shared/feature.ts";
 import { read_pull_request } from "../shared/items/github.ts";
 import { proposed } from "../shared/items/model.ts";
 import { items } from "../shared/items/schema.ts";
-import { heard_minutes, is_repository_name, webhook_content_type, webhook_events, webhook_path, type WebhookMethods, type WebhookStatus, type WebhookTargets } from "../shared/webhooks/model.ts";
+import { heard_minutes, webhook_content_type, webhook_events, webhook_path, type WebhookMethods, type WebhookStatus, type WebhookTargets } from "../shared/webhooks/model.ts";
 import { list_deliveries, record_delivery } from "../shared/webhooks/store.ts";
 import type { SyncOptions } from "./github_sync.ts";
-import { register_hook } from "./github.ts";
 
 // ── Options ──────────────────────────────────────────────────────────────────
 
@@ -34,8 +33,6 @@ export interface GitHubWebhooksOptions {
   settings_file: string;
   // Runs after a delivery is kept, so history and the pages hear of it and sync passes it on.
   after_write: () => void;
-  // The gh program, where this host can add the hook to a repository itself.
-  program?: () => string;
   // Hears what a delivery named, where the GitHub sync runs.
   on_targets?: (targets: WebhookTargets) => void;
   now?: () => Date;
@@ -63,7 +60,7 @@ export const payload_url_of = (public_url: string): string => payload_url_at(pub
 
 // ── Webhooks ─────────────────────────────────────────────────────────────────
 
-export function create_github_webhooks({ database, secret_file, settings_file, after_write, program, on_targets, now = () => new Date() }: GitHubWebhooksOptions): GitHubWebhooks {
+export function create_github_webhooks({ database, secret_file, settings_file, after_write, on_targets, now = () => new Date() }: GitHubWebhooksOptions): GitHubWebhooks {
   // Delivery ids already taken by sync, oldest first, so a replayed delivery is answered without a second sync.
   const seen = new Set<string>();
   // The delivery each repository was last passed on for, by id or time, and whether the stored ones were read yet.
@@ -97,7 +94,6 @@ export function create_github_webhooks({ database, secret_file, settings_file, a
       events: [...webhook_events],
       has_secret: read_secret() !== "",
       secret_created_at: settings.secret_created_at,
-      can_register: program !== undefined,
       deliveries: list_deliveries(database()),
     };
   }
@@ -168,17 +164,6 @@ export function create_github_webhooks({ database, secret_file, settings_file, a
       if (secret === "") throw new Error("Create a secret first.");
       const { payload_url, content_type, events } = status();
       return { payload_url, content_type, events, secret };
-    },
-    register_github_webhook: async (typed) => {
-      const repository = typed.trim();
-      if (!program) throw new Error("Only X-Dev on the computer that runs the agents adds hooks through gh; add this one on the repository's Webhooks settings on GitHub.");
-      if (!is_repository_name(repository)) throw new Error("Name the repository as owner/name.");
-      const { payload_url } = status();
-      if (payload_url === "") throw new Error("Give the public address GitHub reaches X-Dev at first.");
-      const secret = read_secret();
-      if (secret === "") throw new Error("Create a secret first.");
-      const done = await register_hook(repository, { url: payload_url, secret, events: webhook_events }, program());
-      return done === "added" ? `Added the webhook to ${repository}.` : `Updated the webhook on ${repository}.`;
     },
   };
 

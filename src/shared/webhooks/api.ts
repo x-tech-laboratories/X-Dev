@@ -29,9 +29,4 @@ export const webhooks_api: ApiSpec<WebhookMethods> = {
     description: "Shows everything GitHub's Add webhook form asks for, the secret included, for the owner to copy into it. Treat the answer as a password.",
     params: [],
   },
-  register_github_webhook: {
-    description:
-      "Adds the webhook to a GitHub repository through the gh program this computer is signed into, or updates the hook already sending to this payload URL, with the events and the secret. Needs the public address and a secret first, and works only on the computer that runs the agents.",
-    params: [{ name: "repository", schema: text("The repository as owner/name.") }],
-  },
 };

@@ -1,9 +1,8 @@
-// The GitHub webhook settings: what to enter on GitHub's Add webhook form, the secret made and replaced here, adding
-// the hook through gh where this host can, and the latest delivery from each repository.
+// The GitHub webhook settings: what to enter on GitHub's Add webhook form, the secret made and replaced here, and
+// the latest delivery from each repository. They live on the server, which alone takes GitHub's deliveries.
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { useState, type FormEvent } from "react";
 import type { Client } from "@x-tech-laboratories/x-app/electron/bridge";
 import { format_age } from "@x-tech-laboratories/x-app/durations";
 import { show_once } from "@x-tech-laboratories/x-app/web/react/accounts";
@@ -13,9 +12,7 @@ import { CopyButton } from "@x-tech-laboratories/x-app/web/react/copy_button";
 import { confirm_dialog } from "@x-tech-laboratories/x-app/web/react/dialog";
 import { SettingRow } from "@x-tech-laboratories/x-app/web/react/layout";
 import { Loaded, use_resource } from "@x-tech-laboratories/x-app/web/react/states";
-import { toast } from "@x-tech-laboratories/x-app/web/react/toasts";
 
-import type { RunnerMethods } from "../../shared/runs/runner.ts";
 import type { WebhookMethods, WebhookStatus } from "../../shared/webhooks/model.ts";
 import { attempt, data_watch } from "../api.ts";
 
@@ -37,12 +34,8 @@ function age_of(time: string, now: number): string {
   return format_age(Math.max(0, Math.round((now - Date.parse(time)) / 1000)));
 }
 
-// The runner, where there is one, offers its checkouts' repositories to add the hook to.
-export function WebhookSettings({ webhooks, runner }: { webhooks: Client<WebhookMethods>; runner?: Client<RunnerMethods> | undefined }) {
+export function WebhookSettings({ webhooks }: { webhooks: Client<WebhookMethods> }) {
   const status = use_resource(() => webhooks.get_github_webhook(), [webhooks], { watch: data_watch });
-  const known = use_resource(async () => (runner ? Object.keys((await runner.get_runner()).settings.repositories).sort() : []), [runner]);
-  const repositories = known.data ?? [];
-  const [repository, set_repository] = useState("");
 
   const saved = (next: WebhookStatus | undefined) => void (next && data_watch.bump());
 
@@ -69,22 +62,13 @@ export function WebhookSettings({ webhooks, runner }: { webhooks: Client<Webhook
     ]);
   }
 
-  async function register(event: FormEvent): Promise<void> {
-    event.preventDefault();
-    const done = await attempt(() => webhooks.register_github_webhook(repository));
-    if (done) {
-      toast(done, { tone: "good" });
-      set_repository("");
-    }
-  }
-
   return (
     <Loaded resource={status}>
       {(found) => {
         const now = Date.now();
         return (
           <>
-            <SettingRow label="Public address" hint="The address GitHub reaches this X-Dev at, such as https://dev.example.org. Only an X-Dev server takes GitHub's deliveries; a desktop X-Dev hears them through the server it syncs with, or keeps polling." as_label>
+            <SettingRow label="Public address" hint="The address GitHub reaches this X-Dev at, such as https://dev.example.org. Desktop X-Devs that sync with this server hear its deliveries through it." as_label>
               <CommitInput aria-label="Public address" type="url" spellCheck={false} placeholder="https://dev.example.org" value={found.public_url} on_commit={(event) => void attempt(() => webhooks.set_github_webhook_url(event.currentTarget.value)).then(saved)} />
             </SettingRow>
             <SettingRow label="Payload URL" hint="What to enter as the hook's Payload URL on GitHub.">
@@ -114,23 +98,6 @@ export function WebhookSettings({ webhooks, runner }: { webhooks: Client<Webhook
                 </button>
               </span>
             </SettingRow>
-            {found.can_register && (
-              <form onSubmit={(event) => void register(event)}>
-                <SettingRow label="Add to a repository" hint="Adds the hook through gh on this computer, or updates the one already sending here." as_label>
-                  <span className="inline-row">
-                    <input type="text" aria-label="Repository" list="webhook-repositories" spellCheck={false} placeholder="owner/name" value={repository} onChange={(event) => set_repository(event.currentTarget.value)} />
-                    <datalist id="webhook-repositories">
-                      {repositories.map((name) => (
-                        <option key={name} value={name} />
-                      ))}
-                    </datalist>
-                    <button type="submit" disabled={!found.payload_url || !found.has_secret || repository.trim() === ""}>
-                      Add Webhook
-                    </button>
-                  </span>
-                </SettingRow>
-              </form>
-            )}
             {found.deliveries.length === 0 ? (
               <SettingRow label="Deliveries" hint="Until a delivery arrives, X-Dev polls GitHub every five minutes, and every half minute while checks run.">
                 <span>None yet</span>

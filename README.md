@@ -162,16 +162,15 @@ in the last half hour.
 network, so it takes no deliveries itself. Enter the server's public address, such as
 `https://dev.example.org`, press **Create Secret**, then **Show Setup** for what to enter on the repository's
 **Settings → Webhooks → Add webhook** page: the payload URL (`<address>/api/github/webhook`), the content type
-`application/json`, the secret, and the events to tick under "Let me select individual events". On the computer that
-runs the agents, **Add Webhook** does the same through `gh api repos/<owner>/<repo>/hooks`, handing gh the secret on
-its standard input. The section lists the latest delivery from each repository.
+`application/json`, the secret, and the events to tick under "Let me select individual events". The section lists the
+latest delivery from each repository.
 
 The endpoint needs no sign-in: a delivery counts only when GitHub's `X-Hub-Signature-256` signs its exact body with
 the secret, compared in constant time; anything else gets 401, and an address that keeps failing is turned away for a
 while. X-Dev takes nothing from a payload but the repository and the pull request numbers, branch names and issue
 numbers it names, then reads everything else from GitHub through `gh`. A delivery GitHub sends again is answered
 without a second sync, and any other event gets 204. The secret is made by X-Dev and kept in `github-webhook-secret`
-beside the database on the server, or in the desktop app's profile folder, readable by its user alone; no call gives
+beside the database on the server, readable by its user alone; no call gives
 it back except **Show Setup** (`show_github_webhook_setup`), and **Replace Secret** makes a new one that every hook
 must then be given.
 

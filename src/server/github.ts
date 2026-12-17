@@ -3,9 +3,9 @@
 
 // ── Imports ──────────────────────────────────────────────────────────────────
 
-import { best_title_match, github_cli, type HookConfig, type IssueEdit, type IssueRequest } from "@x-tech-laboratories/x-app/agent/github";
+import { best_title_match, github_cli, type IssueEdit, type IssueRequest } from "@x-tech-laboratories/x-app/agent/github";
 
-export { type HookConfig, type IssueEdit, type IssueRequest, type IssueState, type PullRequestFound } from "@x-tech-laboratories/x-app/agent/github";
+export { type IssueEdit, type IssueRequest, type IssueState, type PullRequestFound } from "@x-tech-laboratories/x-app/agent/github";
 
 // ── Calls ────────────────────────────────────────────────────────────────────
 
@@ -28,4 +28,3 @@ export const close_issue = (repository: string, number: number, program = "gh") 
 export const find_pull_request = (repository: string, branch: string, program = "gh") => gh(program).find_pull_request(repository, branch);
 export const view_pull_request = (repository: string, number: number, program = "gh") => gh(program).view_pull_request(repository, number);
 export const read_checks = (repository: string, number: number, program = "gh") => gh(program).read_checks(repository, number);
-export const register_hook = (repository: string, hook: HookConfig, program = "gh") => gh(program).register_hook(repository, hook);
