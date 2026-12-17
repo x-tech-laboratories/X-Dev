@@ -308,11 +308,13 @@ inputs.x-dev.url = "github:x-tech-laboratories/X-Dev";
 imports = [ x-dev.nixosModules.default ];
 services.x-dev = {
   enable = true;
-  passwordHashFile = "/etc/x-dev/password-hash";
+  adminsFile = "/etc/x-dev/owner";   # the owner's password hash
+  openFirewall = true;   # the web UI's port, and syncPort (23934) on TCP and UDP
 };
 ```
 
-`packages.default` is the server and `packages.desktop` the desktop app.
+`packages.default` is the server and `packages.desktop` the desktop app. `passwordHashFile` still works as the old name
+of `adminsFile`, and `syncPort` moves the sync port.
 
 ## Layout
 
