@@ -67,8 +67,8 @@ export const app = define_app({
     stages: { hosts: ["server", "desktop"], api: stages_api },
     // The runner, only where a desktop daemon holds the checkouts and runs the agents.
     runner: { hosts: ["desktop"], api: runner_api },
-    // GitHub's webhook: its address, secret and registration, for the signed-in owner.
-    github_webhook: { hosts: ["server", "desktop"], api: webhooks_api },
+    // GitHub's webhook: its address and secret, on the server alone, which takes the deliveries.
+    github_webhook: { hosts: ["server"], api: webhooks_api },
   },
   phone: "portal",
 });

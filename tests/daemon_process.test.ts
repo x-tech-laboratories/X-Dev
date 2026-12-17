@@ -123,8 +123,8 @@ describe("the daemon process", () => {
     expect(existsSync(join(stages_folder, "stage-plan.md"))).toBe(true);
   });
 
-  it("answers the webhook's settings but offers no way for other devices to connect", async () => {
-    expect(await call(`${paths.webhook}get_github_webhook`)).toBeTypeOf("object");
+  it("leaves GitHub's webhook to the server and offers no way for other devices to connect", async () => {
+    await expect(call(`${paths.webhook}get_github_webhook`)).rejects.toThrow();
     await expect(call("/api/remote/get_remote_access")).rejects.toThrow();
   });
 

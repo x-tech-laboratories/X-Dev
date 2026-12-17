@@ -1,5 +1,5 @@
 // What X-Dev runs beside its calls, as X-App's base app starts and stops it on the web server and the desktop daemon:
-// the stage files and GitHub's webhook on both, the run notices, and on the desktop the runner with its run tools and
+// the stage files on both, GitHub's webhook calls on the server, the run notices, and on the desktop the runner with its run tools and
 // the GitHub sync of each item's issue. They answer X-Dev's host tables, and the webhook route takes GitHub's deliveries.
 
 // ── Imports ──────────────────────────────────────────────────────────────────
@@ -74,7 +74,7 @@ export async function dev_services(context: HostContext): Promise<HostServices> 
   const github = create_github_sync({ database, program: gh_program, after_write: after_run_write, stage_label, quiet_repository: (repository) => webhooks.heard_recently(repository) });
   // GitHub's deliveries to the server it syncs with sync the items they name within seconds.
   const webhook_sync = create_webhook_sync({ database, sync_item: (item_id, options) => github.sync_item(item_id, options) });
-  const webhooks: GitHubWebhooks = create_github_webhooks({ database, secret_file, settings_file, after_write: () => context.wrote(), program: gh_program, on_targets: (targets) => void webhook_sync.sync_targets(targets) });
+  const webhooks: GitHubWebhooks = create_github_webhooks({ database, secret_file, settings_file, after_write: () => context.wrote(), on_targets: (targets) => void webhook_sync.sync_targets(targets) });
   runner = create_runner({ database, stages: stage_files.methods, run_tools, folder: context.profile, after_write: after_run_write, github });
 
   await run_tools.start();
@@ -86,7 +86,6 @@ export async function dev_services(context: HostContext): Promise<HostServices> 
       stages: { methods: stage_files.methods },
       // From MCP the runner refuses picking programs and loosening how actions are approved.
       runner: { methods: runner.methods, elsewhere: remote_runner(runner.methods) },
-      github_webhook: { methods: webhooks.methods },
     },
     own: webhooks,
     // A delivery the server took arrives by sync, and the items it names are looked at here.

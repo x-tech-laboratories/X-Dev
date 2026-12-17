@@ -27,7 +27,7 @@ afterEach(() => {
   delete process.env.FAKE_GH_DATA;
 });
 
-function setup(options: { program?: boolean; now?: () => Date } = {}) {
+function setup(options: { now?: () => Date } = {}) {
   const folder = mkdtempSync(join(tmpdir(), "x-dev-webhooks-"));
   const database = new DatabaseSync(":memory:");
   open_store(database);
@@ -39,7 +39,6 @@ function setup(options: { program?: boolean; now?: () => Date } = {}) {
     settings_file: join(folder, "github-webhook.json"),
     after_write,
     on_targets,
-    ...(options.program ? { program: () => fake_gh } : {}),
     ...(options.now ? { now: options.now } : {}),
   });
   return { folder, database, webhooks, on_targets, after_write, store: bind_methods(() => database, () => undefined) };
@@ -198,45 +197,7 @@ describe("the secret", () => {
     const { webhooks } = setup();
     expect(webhooks.methods.set_github_webhook_url("https://dev.example.org/").payload_url).toBe("https://dev.example.org/api/github/webhook");
     expect(() => webhooks.methods.set_github_webhook_url("https://dev.example.org/?token=x")).toThrow();
-    expect(webhooks.methods.get_github_webhook()).toMatchObject({ public_url: "https://dev.example.org", content_type: "application/json", can_register: false, events: ["pull_request", "check_suite", "check_run", "status", "workflow_run", "issues", "issue_comment"] });
-  });
-});
-
-describe("adding the hook through gh", () => {
-  function fake_github() {
-    const file = join(mkdtempSync(join(tmpdir(), "x-dev-github-")), "github.json");
-    writeFileSync(file, JSON.stringify({ issues: {}, labels: [], pulls: [], checks: {}, next_comment_id: 1, calls: [] }));
-    process.env.FAKE_GH_DATA = file;
-    return () => JSON.parse(readFileSync(file, "utf8")) as { calls: string[][]; hooks: Record<string, { id: number; events: string[]; config: { url: string; secret: string; content_type: string } }[]> };
-  }
-
-  it("adds it once, then updates the same hook, the secret going on standard input and never on the command line", async () => {
-    const read = fake_github();
-    const { webhooks } = setup({ program: true });
-    await expect(webhooks.methods.register_github_webhook("owner/repo")).rejects.toThrow(/public address/);
-    webhooks.methods.set_github_webhook_url("https://dev.example.org");
-    await expect(webhooks.methods.register_github_webhook("owner/repo")).rejects.toThrow(/secret first/);
-    await expect(webhooks.methods.register_github_webhook("owner/repo; rm")).rejects.toThrow(/owner\/name/);
-    webhooks.methods.create_github_webhook_secret();
-    const secret = webhooks.methods.show_github_webhook_setup().secret;
-
-    expect(await webhooks.methods.register_github_webhook(" owner/repo ")).toBe("Added the webhook to owner/repo.");
-    webhooks.methods.create_github_webhook_secret();
-    const replaced = webhooks.methods.show_github_webhook_setup().secret;
-    expect(await webhooks.methods.register_github_webhook("owner/repo")).toBe("Updated the webhook on owner/repo.");
-
-    const github = read();
-    expect(github.hooks["owner/repo"]).toHaveLength(1);
-    expect(github.hooks["owner/repo"]![0]).toMatchObject({ events: ["pull_request", "check_suite", "check_run", "status", "workflow_run", "issues", "issue_comment"], config: { url: "https://dev.example.org/api/github/webhook", content_type: "json", secret: replaced } });
-    expect(github.calls).toContainEqual(["--method", "PATCH", "repos/owner/repo/hooks/1", "--input", "-"]);
-    for (const value of [secret, replaced]) expect(JSON.stringify(github.calls)).not.toContain(value);
-  });
-
-  it("is refused where no gh runs, such as the server", async () => {
-    const { webhooks } = setup();
-    webhooks.methods.set_github_webhook_url("https://dev.example.org");
-    webhooks.methods.create_github_webhook_secret();
-    await expect(webhooks.methods.register_github_webhook("owner/repo")).rejects.toThrow(/computer that runs the agents/);
+    expect(webhooks.methods.get_github_webhook()).toMatchObject({ public_url: "https://dev.example.org", content_type: "application/json", events: ["pull_request", "check_suite", "check_run", "status", "workflow_run", "issues", "issue_comment"] });
   });
 });
 
@@ -357,12 +318,12 @@ describe("the endpoint", () => {
     expect(shown.json<{ secret: string }>().secret).toMatch(/^[0-9a-f]{64}$/);
     expect((await app.inject({ method: "POST", url: "/api/host/get_host_abilities", payload: [], headers: { authorization: `Bearer ${token}` } })).json()).toMatchObject({ tables: expect.arrayContaining(["github_webhook"]) });
     const openapi = (await app.inject({ method: "GET", url: "/api/openapi.json", headers: { authorization: `Bearer ${token}` } })).body;
-    expect(openapi).toContain("/api/github_webhook/register_github_webhook");
+    expect(openapi).toContain("/api/github_webhook/show_github_webhook_setup");
   });
 
-  it("offers the webhook calls as MCP tools for the owner, on the server and the daemon alike", () => {
+  it("offers the webhook calls as MCP tools for the owner on the server alone", () => {
     expect(dev_app.table_of_call("show_github_webhook_setup", "server")).toBe("github_webhook");
-    expect(dev_app.table_of_call("show_github_webhook_setup", "desktop")).toBe("github_webhook");
+    expect(dev_app.table_of_call("show_github_webhook_setup", "desktop")).toBeNull();
     expect(dev_app.host_tables.github_webhook!.network).toBeUndefined();
     expect(dev_app.table_of_call("list_items", "server")).toBeNull();
   });

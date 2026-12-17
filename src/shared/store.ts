@@ -21,8 +21,3 @@ export const dev_api = app.api_spec;
 export function bind_methods(database: () => SqlDatabase, on_change: () => void): DevMethods {
   return app.bind_methods(database, on_change);
 }
-
-// After the runner or the GitHub sync wrote to the database themselves, the history records what they touched.
-export function record_writes(database: SqlDatabase): void {
-  app.record_writes(database);
-}
