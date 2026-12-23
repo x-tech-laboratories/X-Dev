@@ -41,8 +41,8 @@
     "@fastify/static": "^11.0.0",
     "@modelcontextprotocol/server": "^2.4.0",
     "@peculiar/x509": "^3.1.0",
-    "@x-tech-laboratories/halon": "^0.50.7",
-    "@x-tech-laboratories/x-app": "^0.220.0",
+    "@x-tech-laboratories/halon": "^0.50.18",
+    "@x-tech-laboratories/x-app": "^0.224.10",
     "fastify": "^5.12.8",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -77,6 +77,7 @@
     "minimatch@10": "^11.0.13",
     "temp": {
       "rimraf": "^6.1.4"
-    }
+    },
+    "plist": "^5.0.1"
   }
 }
