@@ -128,7 +128,7 @@ describe("the server's MCP endpoint", () => {
     const tools = (await owner("tools/list")).tools as { name: string; annotations: { readOnlyHint: boolean } }[];
     const by_name = new Map(tools.map((tool) => [tool.name, tool]));
     // Changing what a device may do is the page's alone, so no MCP client is offered it.
-    for (const name of [...Object.keys(dev_api), ...Object.keys(stages_api)].filter((name) => !["set_device_template", "set_device_grant", "remove_device_grant", "unlist_device"].includes(name))) expect(by_name.has(name), name).toBe(true);
+    for (const name of [...Object.keys(dev_api), ...Object.keys(stages_api)].filter((name) => !["set_device_template", "set_device_grant", "remove_device_grant", "unlist_device", "follow_device", "unfollow_device"].includes(name))) expect(by_name.has(name), name).toBe(true);
     for (const name of Object.keys(runner_api)) expect(by_name.has(name), name).toBe(false);
     for (const name of ["list_items", "get_run", "list_stages", "get_stage"]) expect(by_name.get(name)!.annotations.readOnlyHint, name).toBe(true);
     expect(by_name.get("save_stage")!.annotations.readOnlyHint).toBe(false);
@@ -166,7 +166,7 @@ describe("the desktop daemon's local MCP endpoint", () => {
 
     const tools = (await client("tools/list")).tools as { name: string; description: string; annotations: { readOnlyHint: boolean } }[];
     const by_name = new Map(tools.map((tool) => [tool.name, tool]));
-    for (const name of [...Object.keys(dev_api), ...Object.keys(stages_api), ...Object.keys(runner_api)].filter((name) => !["set_device_template", "set_device_grant", "remove_device_grant", "unlist_device"].includes(name))) expect(by_name.has(name), name).toBe(true);
+    for (const name of [...Object.keys(dev_api), ...Object.keys(stages_api), ...Object.keys(runner_api)].filter((name) => !["set_device_template", "set_device_grant", "remove_device_grant", "unlist_device", "follow_device", "unfollow_device"].includes(name))) expect(by_name.has(name), name).toBe(true);
     for (const name of ["list_items", "get_run", "list_proposals", "list_run_summaries", "get_changes", "get_file_change", "list_stages", "get_stage", "get_runner"]) expect(by_name.get(name)!.annotations.readOnlyHint, name).toBe(true);
     for (const name of ["add_item", "start_run", "answer_run", "discard_run", "save_stage", "add_repository", "override_gate", "send_item_back"]) expect(by_name.get(name)!.annotations.readOnlyHint, name).toBe(false);
     for (const name of ["start_run", "answer_run"]) expect(by_name.get(name)!.description).toContain("starts an AI coding agent");

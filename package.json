@@ -42,7 +42,7 @@
     "@modelcontextprotocol/server": "^2.4.0",
     "@peculiar/x509": "^3.1.0",
     "@x-tech-laboratories/halon": "^0.50.18",
-    "@x-tech-laboratories/x-app": "^0.224.10",
+    "@x-tech-laboratories/x-app": "^0.225.1",
     "fastify": "^5.12.8",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
