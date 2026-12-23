@@ -109,7 +109,7 @@ describe("the server process", () => {
 
   it("tells the owner's page it may change stages and webhooks, but runs no agents", async () => {
     // What the page may offer, once /api/abilities, is now the base app's host abilities.
-    expect(await call("/api/host/get_host_abilities")).toEqual({ admin: true, tables: ["stages", "github_webhook"] });
+    expect(await call("/api/host/get_host_abilities")).toEqual({ admin: true, tables: ["stages", "github_webhook", "plugin_installs"] });
     expect((await post("/api/runner/get_runner")).status).toBeGreaterThanOrEqual(400);
   });
 
