@@ -427,7 +427,7 @@ describe("a card's changes", () => {
     fireEvent.click(within(found).getByRole("button", { name: "More for Swimlanes" }));
     fireEvent.click(await screen.findByRole("menuitem", { name: "Open Transcript" }));
     const dialog = await screen.findByRole("dialog", { name: /Implement Transcript/ });
-    fireEvent.click(within(await within(dialog).findByRole("navigation", { name: "Show" })).getByRole("button", { name: "Changes" }));
+    fireEvent.click(within(await within(dialog).findByRole("group", { name: "Show" })).getByRole("button", { name: "Changes" }));
     expect(await within(dialog).findByText("lanes.ts")).toBeTruthy();
     expect(runner.get_changes).toHaveBeenCalledWith(id, "run", run_id);
   });

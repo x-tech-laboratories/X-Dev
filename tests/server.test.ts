@@ -130,7 +130,9 @@ describe("server", () => {
     const document = (await signed({ method: "GET", url: "/api/openapi.json" })).json() as { paths: Record<string, { post: { operationId: string; tags: string[] } }> };
     expect(document.paths["/api/call/get_item"]!.post).toMatchObject({ operationId: "get_item", tags: ["read"] });
     expect(document.paths["/api/call/save_item"]!.post.tags).toEqual(["change"]);
-    expect(Object.keys(document.paths)).toHaveLength(method_names.length + stages_method_names.length + webhook_method_names.length);
+    // Beside the app's calls, X-App serves its four added-plugin calls.
+    expect(Object.keys(document.paths)).toHaveLength(method_names.length + stages_method_names.length + webhook_method_names.length + 4);
+    expect(Object.keys(document.paths).filter((path) => path.startsWith("/api/plugin_installs/"))).toHaveLength(4);
   });
 
   it("serves every call as an MCP tool", async () => {
@@ -138,7 +140,9 @@ describe("server", () => {
     expect(((await mcp_raw("tools/list")).tools as { name: string }[]).map((tool) => tool.name).sort()).toEqual(["run_read_tool", "run_tool", "search_tools"]);
     const listed = await mcp("tools/list");
     const tools = listed.tools as { name: string; annotations: { readOnlyHint: boolean } }[];
-    expect(tools.map((tool) => tool.name).sort()).toEqual([...method_names, ...stages_method_names, ...webhook_method_names, "create_backup", "get_backup_schedule", "list_backups"].sort());
+    // Changing what a device may do is the page's alone; the added-plugin list is X-App's.
+    const page_only = ["set_device_template", "set_device_grant", "remove_device_grant", "unlist_device"];
+    expect(tools.map((tool) => tool.name).sort()).toEqual([...method_names.filter((name) => !page_only.includes(name)), ...stages_method_names, ...webhook_method_names, "create_backup", "get_backup_schedule", "list_backups", "list_added_plugins"].sort());
     expect(tools.find((tool) => tool.name === "list_items")!.annotations.readOnlyHint).toBe(true);
     expect(tools.find((tool) => tool.name === "save_item")!.annotations.readOnlyHint).toBe(false);
 

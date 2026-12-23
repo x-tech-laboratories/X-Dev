@@ -62,7 +62,7 @@ describe("the server over the network", () => {
   it("has no runner where none runs agents", async () => {
     const { owner } = await start();
 
-    expect((await owner({ method: "POST", url: "/api/host/get_host_abilities", payload: [] })).json()).toEqual({ admin: true, tables: ["stages", "github_webhook"] });
+    expect((await owner({ method: "POST", url: "/api/host/get_host_abilities", payload: [] })).json()).toEqual({ admin: true, tables: ["stages", "github_webhook", "plugin_installs"] });
     expect((await owner({ method: "POST", url: "/api/runner/get_runner", payload: [] })).statusCode).toBe(404);
   });
 
