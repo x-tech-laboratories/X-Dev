@@ -22,6 +22,8 @@ jobs:
   check:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v5
         with:
@@ -38,6 +40,8 @@ jobs:
   # Builds the package a NixOS server runs and the desktop app, so a dependency bump that breaks either fails here.
   nix:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - uses: x-tech-laboratories/X-App/.github/actions/app-nix@main
         with:
@@ -48,6 +52,8 @@ jobs:
     needs: ci
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - uses: x-tech-laboratories/X-App/.github/actions/app-android@main
         with:
@@ -61,6 +67,8 @@ jobs:
     needs: ci
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - uses: x-tech-laboratories/X-App/.github/actions/app-linux@main
 
