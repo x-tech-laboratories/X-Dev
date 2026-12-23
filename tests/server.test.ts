@@ -141,7 +141,7 @@ describe("server", () => {
     const listed = await mcp("tools/list");
     const tools = listed.tools as { name: string; annotations: { readOnlyHint: boolean } }[];
     // Changing what a device may do is the page's alone; the added-plugin list is X-App's.
-    const page_only = ["set_device_template", "set_device_grant", "remove_device_grant", "unlist_device"];
+    const page_only = ["set_device_template", "set_device_grant", "remove_device_grant", "unlist_device", "follow_device", "unfollow_device"];
     expect(tools.map((tool) => tool.name).sort()).toEqual([...method_names.filter((name) => !page_only.includes(name)), ...stages_method_names, ...webhook_method_names, "create_backup", "get_backup_schedule", "list_backups", "list_added_plugins"].sort());
     expect(tools.find((tool) => tool.name === "list_items")!.annotations.readOnlyHint).toBe(true);
     expect(tools.find((tool) => tool.name === "save_item")!.annotations.readOnlyHint).toBe(false);
