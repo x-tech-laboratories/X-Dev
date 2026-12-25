@@ -2,6 +2,8 @@
 
 <a href="https://liberapay.com/BeatLink/donate"><img alt="Donate using Liberapay" src="https://liberapay.com/assets/widgets/donate.svg"></a> <a href="https://ko-fi.com/I4V52ANK6N"><img alt="Support me on Ko-fi" src="https://ko-fi.com/img/githubbutton_sm.svg"></a>
 
+<a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/x-tech-laboratories/X-Dev"><img alt="Get it on Obtainium" src="https://x-tech-laboratories.github.io/obtainium.png" height="48"></a>
+
 X-Dev takes features and bug fixes through a fixed set of stages, such as plan, implement, review and deploy, one AI
 coding agent run per stage. You start each stage yourself; each run sees only what its stage needs and ends by saving a
 report for the next one. [docs/design.md](docs/design.md) sets out the whole design.
