@@ -193,8 +193,8 @@ npx x-dev-check --working-tree      # uncommitted and untracked files count too
 
 It is X-App's `x-app-check` with X-Dev's own gates added, so it takes the same options and the same `"x-app-check"`
 settings in `package.json`. It prints each gate's result and findings and exits with 1 when any fails, or 2 when a
-gate is not known. X-Dev's own CI runs it on every pull
-request. A gate that cannot check a repository, such as `tests-pass` where there is no vitest, says so as not checked
+gate is not known. X-Dev's own CI runs X-App's checks and the `size` gate on every change in the merge queue, not on the
+pull request before it. A gate that cannot check a repository, such as `tests-pass` where there is no vitest, says so as not checked
 rather than passing. `ci` reads the pull request's checks through `gh`, so only the desktop app's runs check it: checks
 still running hold the item, and it moves on by itself once they pass.
 
