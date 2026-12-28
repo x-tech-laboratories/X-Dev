@@ -69,7 +69,8 @@ beforeAll(async () => {
   daemon = start();
   await until(async () => {
     if (daemon.exitCode !== null) throw new Error(`the daemon stopped: ${output}`);
-    return call(`${paths.daemon}get_desktop_settings`).then(() => true, () => false);
+    // The stages answer last, once the daemon's own services have started.
+    return call(`${paths.stages}list_stages`).then(() => true, () => false);
   });
 }, 30_000);
 
