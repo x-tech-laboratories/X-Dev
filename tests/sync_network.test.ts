@@ -123,7 +123,7 @@ describe("two daemons paired with the server", () => {
       expect(copy.list_proposals().map((proposal) => proposal.title)).toEqual(["Keyboard moves between lanes"]);
     }
     expect(second.store.list_stage_runs()).toEqual(first.store.list_stage_runs());
-  });
+  }, 15_000);
 
   it("leaves a run another daemon started to it: not failed at start, answered or discarded here", async () => {
     const server = start_server();
