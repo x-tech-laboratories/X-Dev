@@ -9,7 +9,7 @@ import { items_label, tray_rows, tray_view } from "../src/main/tray_menu.ts";
 // Desktop settings
 // ============================================================================
 
-const all_on = { show_tray_icon: true, keep_running_in_background: true, start_at_login: true, notify_run_finished: true, notify_run_failed: true, notify_run_asked: true, notify_run_approval: true, notify_run_proposed: true, notify_checks_finished: true };
+const all_on = { show_tray_icon: true, keep_running_in_background: true, start_at_login: true, start_in_tray: false, notify_run_finished: true, notify_run_failed: true, notify_run_asked: true, notify_run_approval: true, notify_run_proposed: true, notify_checks_finished: true };
 
 describe("the desktop settings", () => {
   it("are all on when none were saved, each kind of notice a switch of its own", () => {
